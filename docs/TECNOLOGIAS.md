@@ -21,7 +21,7 @@
         ┌──────────┬───────┼──────────┬──────────────┐
         ▼          ▼       ▼          ▼              ▼
    PostgreSQL    Redis   Storage    API de         Push / SMS /
-   (+PostGIS)  (cache,  (S3/MinIO)  pagamentos,    WhatsApp
+   (+PostGIS)  (cache,  (S3/RustFS)  pagamentos,    WhatsApp
                filas)               Google login
 ```
 
@@ -48,7 +48,7 @@ Cada repositório tem uma pasta `docs/` com as regras de negócio e este arquivo
 | Item | Tecnologia |
 |---|---|
 | Linguagem | **Java 25 (LTS)** |
-| Framework | **Spring Boot 4.1.x** (Spring Framework 7) |
+| Framework | **Spring Boot 4.2.x** (Spring Framework 7) |
 | Persistência | **Spring Data JPA** (Hibernate 7) |
 | Banco de dados | **PostgreSQL 18** + extensão **PostGIS** (geolocalização) |
 | Migrações | **Flyway** |
@@ -65,7 +65,7 @@ Detalhes, versões e justificativas em [`BACKEND_STACK.md`](./BACKEND_STACK.md).
 | Necessidade | Tecnologia | Observação |
 |---|---|---|
 | Cache, sessões de OTP, rate limit, localização em tempo real de entregadores | **Redis** | Container no compose |
-| Armazenamento de arquivos (fotos de produtos, documentos) | **MinIO** (dev) / **S3 compatível** (prod) | API compatível com S3 |
+| Armazenamento de arquivos (fotos de produtos, documentos) | **RustFS** (dev) / **S3 compatível** (prod) | API compatível com S3. O MinIO deixou de publicar imagens no Docker Hub |
 | E-mails em desenvolvimento | **Mailpit** | Captura e-mails localmente |
 | Tempo real (status do pedido, novo pedido na loja, posição do entregador) | **WebSocket (STOMP)** via Spring | Pode evoluir para broker externo |
 | Push notifications | **Firebase Cloud Messaging (FCM)** | Android e iOS |
