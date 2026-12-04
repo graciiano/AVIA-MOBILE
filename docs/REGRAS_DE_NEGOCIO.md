@@ -1,6 +1,6 @@
 # AVIA — Regras de Negócio
 
-> Documento vivo. Versão 0.2 — dezembro/2026 (login com Google e API de pagamentos).
+> Documento vivo. Versão 0.3 — dezembro/2026 (conta verificada por e-mail; telefone só como contato).
 > Regras marcadas com **[SUGESTÃO]** foram adicionadas além do escopo inicial e devem ser validadas.
 > Valores marcados com **[A DEFINIR]** são placeholders.
 
@@ -29,20 +29,23 @@ Todos os perfis usam a **mesma conta/autenticação**. Uma pessoa pode ter **mai
 
 | Forma | Onde | Observação |
 |---|---|---|
-| **Login com Google** | App, painel web e landing page | Nome, e-mail e foto vêm da conta Google |
-| **Telefone + código (OTP)** | App | Código de 6 dígitos por SMS/WhatsApp |
+| **Login com Google** | App, painel web e landing page | Nome, e-mail (já verificado pelo Google) e foto vêm da conta Google |
+| **E-mail + código** | App e painel web | Código de 6 dígitos enviado por e-mail, válido por 10 min. Sem senha |
 | **E-mail + senha** | Painel web | Alternativa para quem não usa Google |
 
 Regras:
-- **Telefone verificado é obrigatório** para fazer pedidos, aceitar entregas ou operar uma loja, mesmo para quem entrou com Google. No primeiro acesso via Google, o app pede o telefone e envia o código de verificação.
+- **A conta é verificada pelo e-mail**: pelo Google ou pelo código enviado por e-mail. E-mail verificado é obrigatório para fazer pedidos, aceitar entregas ou operar uma loja.
+- **Telefone de contato é obrigatório** no cadastro (o entregador e a loja precisam falar com o cliente), mas **não é verificado por SMS** no lançamento — só tem o formato validado (DDD + número). Quem entrou com Google informa o telefone no primeiro acesso, antes do primeiro pedido.
+- **[SUGESTÃO]** Verificação do telefone por SMS/WhatsApp fica para depois, só onde houver risco: cadastro de entregador/loja ou se aparecer abuso de cupons.
+- Proteção contra abuso do código por e-mail: 1 envio a cada 60 s e 5 por hora por e-mail, 20 por hora por IP; 5 códigos errados bloqueiam o e-mail por 15 min. A resposta ao pedir o código é a mesma exista ou não conta com o e-mail (não revela quem é cliente).
 - **Vinculação de contas**: se o e-mail da conta Google (verificado pelo Google) já pertencer a uma conta AVIA, o login com Google é vinculado a essa conta em vez de criar outra. O usuário pode vincular ou desvincular o Google nas configurações, desde que mantenha ao menos uma outra forma de acesso.
 - A AVIA **nunca recebe nem guarda a senha do Google**; só recebe a confirmação de identidade do Google.
-- Se a conta Google for desativada ou o acesso for revogado, o usuário continua entrando pelo telefone.
+- Se a conta Google for desativada ou o acesso for revogado, o usuário continua entrando pelo código enviado ao mesmo e-mail.
 - **Perfis internos** só podem usar login com Google com contas do domínio corporativo da AVIA (Google Workspace) **[A DEFINIR domínio]**, sempre com verificação em duas etapas; contas Google pessoais não dão acesso ao backoffice.
 
 ### 2.1 Cliente
 - Pessoa que faz pedidos.
-- Cadastro aberto (auto-cadastro) **com Google** ou com nome, telefone (verificado por SMS/WhatsApp OTP) e e-mail (opcional).
+- Cadastro aberto (auto-cadastro) **com Google** ou com e-mail (verificado por código), nome, telefone de contato e aceite dos Termos de Uso.
 - CPF **opcional**, exigido apenas para emissão de nota fiscal ou pagamento que o exija.
 - Pode cadastrar vários endereços; um deles é o padrão.
 
@@ -308,7 +311,7 @@ Exibidos na landing page. Valores sugeridos — **[A DEFINIR]**:
 
 ## 15. Segurança, privacidade e LGPD
 
-- Autenticação por **login com Google**, telefone + OTP e e-mail + senha (painéis web), conforme seção 2.0. **2FA obrigatório para perfis Interno**.
+- Autenticação por **login com Google**, e-mail + código e e-mail + senha (painéis web), conforme seção 2.0. **2FA obrigatório para perfis Interno**.
 - Dados de pagamento ficam com a API de pagamentos (seção 7.0); a AVIA guarda só tokens e identificadores.
 - Senhas armazenadas com hash forte (BCrypt/Argon2).
 - Dados pessoais minimizados: loja e entregador só veem nome, endereço de entrega e telefone mascarado do cliente, e apenas enquanto o pedido estiver ativo.
