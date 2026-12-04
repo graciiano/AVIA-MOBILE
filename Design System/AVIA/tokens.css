@@ -1,0 +1,194 @@
+/* AVIA — generated from tokens.json */
+:root, [data-theme="light"] {
+  --tangerine: #ff5a1f; /* Laranja de marca. Preenchimento: CTA principal, badge de entrega turbo, traçado da rota ativa, fundo do ícone alternativo. NUNCA como cor de texto ou ícone sobre fundo claro: contra surface claro dá 2,96:1 e reprova. Para texto ou ícone laranja em tema claro use on-tangerine-tint. */
+  --on-tangerine: #121417; /* Tinta sobre tangerine, nos dois temas (5,92:1). Rótulo de botão laranja, texto de badge. Branco sobre tangerine dá 3,12:1 e só vale a partir de 24px. */
+  --tangerine-tint: #ffede8; /* Superfície laranja suave: placa de ícone de categoria em cartão de restaurante, pílula de nota, destaque de endereço. */
+  --on-tangerine-tint: #5e1700; /* Tinta sobre tangerine-tint, e o acento laranja legível para texto e ícones sobre surface (12,46:1 no claro). É este token, não tangerine, que pinta ícones de aba ativa e rótulos de acento. */
+  --emerald: #00a878; /* Verde de marca. Preenchimento: pino de origem da rota, selo de loja verificada, segunda travessa do logotipo. Reprova como texto sobre surface claro (2,90:1) — use secondary. */
+  --on-emerald: #002114; /* Tinta sobre emerald, nos dois temas. Rótulo de selo verde. */
+  --emerald-tint: #bdffde; /* Superfície verde suave: placa de farmácia, pílula ABERTA, faixa de frete grátis. */
+  --on-emerald-tint: #003826; /* Tinta sobre emerald-tint. Rótulo de status de farmácia e de disponibilidade. */
+  --obsidian: #121417; /* Preto azulado da marca, constante nos dois temas. Chão do ícone de app, cartão de ETA ao vivo, banner turbo, bloco editorial de login, placa do monograma. Diferente de surface no tema escuro: use obsidian quando o bloco deve ser escuro mesmo no tema claro. */
+  --on-obsidian: #f8f9fa; /* Tinta sobre obsidian, nos dois temas (17,5:1). Títulos e números dentro de cartões escuros. */
+  --off-white: #f8f9fa; /* Branco quente da marca, constante nos dois temas. Letras do logotipo e do monograma sobre fundo escuro. */
+  --on-off-white: #121417; /* Tinta sobre off-white, nos dois temas. */
+  --primary: #121417; /* Ação primária do app: botão Finalizar pedido, chip de filtro selecionado, botão Adicionar. ATENÇÃO: herdado do guia com significados diferentes por tema — tinta no claro, laranja clareado no escuro. Decidir antes do build se o botão primário é obsidiano ou laranja nos dois temas. */
+  --on-primary: #ffffff; /* Tinta sobre primary. Rótulo do botão primário. */
+  --primary-container: #ffede8; /* Container de acento primário. Mesmos valores de tangerine-tint; prefira tangerine-tint em contexto de marca e este em componentes de biblioteca. */
+  --on-primary-container: #5e1700; /* Tinta sobre primary-container. */
+  --secondary: #006c4c; /* Verde legível para TEXTO e ícones: status OPEN, valor Grátis, confirmações da trilha de pedido. 6,46:1 no claro e 8,07:1 no escuro. É este token, não emerald, que escreve em verde. */
+  --on-secondary: #ffffff; /* Tinta sobre secondary, quando secondary é usado como preenchimento. */
+  --secondary-container: #bdffde; /* Container de acento secundário. Mesmos valores de emerald-tint; prefira emerald-tint em contexto de marca. */
+  --on-secondary-container: #003826; /* Tinta sobre secondary-container. */
+  --surface: #f8f9fa; /* Chão da tela: feed de lojas, detalhe de loja, sacola, perfil, busca. O tema escuro do app ainda não foi desenhado nas telas; os valores escuros abaixo são a base pronta para isso. */
+  --surface-container-low: #ffffff; /* Cartão e barra elevados sobre surface: cartão de loja, barra de navegação superior, barra inferior fixa, cartão de formulário. */
+  --surface-container: #f0f0f4; /* Superfície recuada dentro de um cartão: chip de filtro inativo, controle de quantidade, botão circular de ícone, pílula de endereço. */
+  --surface-container-high: #e2e2e6; /* Terceiro nível: estado hover de chip, trilho inativo da rota, indicador de home. */
+  --on-surface: #121417; /* Texto principal sobre surface e sobre surface-container-low (17,5:1). Títulos, nomes de loja, preços. */
+  --on-surface-variant: #45474a; /* Texto secundário sobre surface: metadados, ETA, categoria, descrição de item (8,84:1 no claro, 10,8:1 no escuro). Também os ícones de aba inativa. */
+  --outline: #76777b; /* Contorno de controle e texto de placeholder. 3:1 ou mais — vale para borda de campo e foco, não para texto corrido. */
+  --outline-variant: #e2e2e6; /* Divisória e borda de cartão. Decorativa: a hierarquia da AVIA é feita de bordas finas, não de sombras. */
+  --error: #ba1a1a; /* Erro de validação, item indisponível, pedido cancelado. Nunca para o acento de marca. */
+  --on-error: #ffffff; /* Tinta sobre error usado como preenchimento. */
+}
+[data-theme="dark"] {
+  --tangerine: #ff5a1f;
+  --on-tangerine: #121417;
+  --tangerine-tint: #5e1700;
+  --on-tangerine-tint: #ffdbd0;
+  --emerald: #00a878;
+  --on-emerald: #002114;
+  --emerald-tint: #005138;
+  --on-emerald-tint: #bdffde;
+  --obsidian: #121417;
+  --on-obsidian: #f8f9fa;
+  --off-white: #f8f9fa;
+  --on-off-white: #121417;
+  --primary: #ff8b66;
+  --on-primary: #3a0b00;
+  --primary-container: #5e1700;
+  --on-primary-container: #ffdbd0;
+  --secondary: #37c18f;
+  --on-secondary: #002114;
+  --secondary-container: #005138;
+  --on-secondary-container: #bdffde;
+  --surface: #121417;
+  --surface-container-low: #1a1c1f;
+  --surface-container: #2f3034;
+  --surface-container-high: #45474a;
+  --on-surface: #f8f9fa;
+  --on-surface-variant: #c6c6ca;
+  --outline: #909094;
+  --outline-variant: #2f3034;
+  --error: #ffb4ab;
+  --on-error: #690005;
+}
+:root {
+  --gutter-xs: 4px; /* Folga dentro de um controle: ícone e rótulo de aba, padding vertical de chip. */
+  --gutter-sm: 8px; /* Folga entre itens irmãos próximos: chips numa fileira, linhas de um mesmo bloco. */
+  --gutter-md: 16px; /* Padding padrão de cartão e margem horizontal de tela no mobile. O valor mais usado do app. */
+  --gutter-lg: 24px; /* Padding de cartão generoso e folga entre seções no mobile. */
+  --gutter-xl: 32px; /* Padding de espécime e folga entre blocos de conteúdo. */
+  --section: 48px; /* Folga entre seções de página em web. */
+  --page-margin: 32px; /* Margem lateral de página em web e tablet. No mobile a margem é gutter-md. */
+  --radius-sm: 6px; /* Detalhe pequeno: swatch, marcador, pino. */
+  --radius-md: 12px; /* Placa de ícone, miniatura, cartão compacto. É também o raio DEFAULT do tema. */
+  --radius-lg: 16px; /* Cartão de conteúdo, campo de formulário, bloco interno. */
+  --radius-xl: 24px; /* Cartão de destaque, banner, moldura de tela, borda inferior do bloco editorial. */
+  --radius-full: 9999px; /* Tudo que se toca ou se lê como status: botão, chip, pílula, badge, avatar, campo de busca. */
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --text-display-lg: 800 48px/54px var(--font-display); /* Título de página só em web e tablet. */
+  --text-display-lg-mobile: 800 32px/38px var(--font-display); /* Par mobile de display-lg: título de onboarding. */
+  --text-display-md: 700 36px/42px var(--font-display); /* Espécime de fonte e números grandes em web. */
+  --text-display-md-mobile: 700 28px/34px var(--font-display); /* Par mobile de display-md: ETA ao vivo, título de login. */
+  --text-headline-lg: 700 28px/34px var(--font-display); /* Nome da loja no cabeçalho de detalhe; temperatura em widget. */
+  --text-headline-md: 700 22px/28px var(--font-display); /* Título de banner promocional e de cartão de categoria. */
+  --text-title-lg: 600 18px/24px var(--font-display); /* Cabeçalho de seção, nome de loja em cartão com foto, total da sacola. */
+  --text-title-md: 600 15px/20px var(--font-display); /* Nome de item, título de linha, rótulo de cartão compacto. */
+  --text-body-lg: 400 16px/24px var(--font-body); /* Parágrafo de introdução e texto longo. */
+  --text-body-md: 400 14px/20px var(--font-body); /* Texto padrão do app: descrição de item, metadados, endereço. Nunca menor que isto para texto corrido. */
+  --text-label-lg: 600 13px/18px var(--font-display); /* Rótulo de botão e de CTA. */
+  --text-label-md: 600 12px/16px var(--font-display); /* Rótulo de chip, de pílula de endereço e de link de texto. */
+  --text-label-sm: 600 11px/14px var(--font-display); /* Rótulo de aba inferior, badge de status, sobrelinha em caixa alta. */
+  --text-mono-sm: 500 12px/16px var(--font-mono); /* Dados: preço, nota, contagem, horário, sobrelinha técnica em caixa alta. Sempre com tabular-nums. */
+}
+.display-lg {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 54px;
+  font-weight: 800;
+  letter-spacing: -1.2px;
+}
+.display-lg-mobile {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+.display-md {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 42px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+}
+.display-md-mobile {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.headline-lg {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.headline-md {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.title-lg {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.title-md {
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+}
+.body-lg {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0px;
+}
+.body-md {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0px;
+}
+.label-lg {
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+}
+.label-md {
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+.label-sm {
+  font-family: var(--font-display);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+.mono-sm {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0px;
+}

@@ -1,0 +1,26 @@
+# Segredos
+.env
+.env*.local
+
+# Node / Expo / build
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# IDEs / SO
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Junctions criadas pelo "npx skills"
+.claude/skills

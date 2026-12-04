@@ -1,0 +1,64 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: var(--surface); }
+  .cover { position: relative; width: 960px; height: 288px; background: var(--surface); overflow: hidden; }
+  .cover svg { position: absolute; inset: 0; display: block; }
+
+  .ink    { fill: var(--on-surface); }
+  .orange { fill: var(--tangerine); }
+  .green  { fill: var(--emerald); }
+  .cut    { fill: var(--surface); }
+  .wedge  { fill: var(--on-tangerine); }
+
+  .slab   { rx: var(--radius-xl); }
+  .column { rx: var(--radius-lg); }
+
+  .name {
+    position: absolute; left: 48px; bottom: 58px; margin: 0;
+    font-family: var(--font-display); font-weight: 800;
+    font-size: 120px; line-height: .92; letter-spacing: -3px;
+    color: var(--on-surface);
+  }
+  .tagline {
+    position: absolute; left: 48px; bottom: 32px; margin: 0; max-width: 440px;
+    font-family: var(--font-body); font-weight: 400;
+    font-size: 13px; line-height: 18px; letter-spacing: .1px;
+    color: var(--on-surface-variant);
+  }
+</style>
+</head>
+<body>
+<div class="cover">
+  <svg width="960" height="288" viewBox="0 0 960 288" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <!-- Derivação
+         Blocos: on-surface 168x224 (laje de tinta) · emerald 56x224 (coluna) · tangerine 240x200 sangrando pela borda direita; cantos radius-xl (24) nas lajes e radius-lg (16) na coluna, folgas gutter-md (16). São as quatro cores da marca: a quarta, off-white, é o próprio chão. A laje de tinta usa on-surface, que inverte por tema, para não sumir no chão escuro.
+         Arranjo: faixas desiguais, da mais estreita à que sangra — a laje de tinta e a coluna verde com a laje laranja saindo pela direita, eco dos cartões escuros do app (splash, banner turbo, cartão de rota) ao lado dos chips de categoria.
+         Padrão: motivo literal, a travessa angulada do monograma, repetida como sete cunhas que sobem e engrossam para frente no eixo de 12°; é a assinatura da marca (despacho urbano ponto a ponto) e nenhum sistema genérico de delivery chegaria a esta cunha, que vem do próprio A.
+         Escalas: passo vertical section (48), recuo gutter-md (16), espessura de 8 a 16, subida 18; raios radius-xl e radius-lg.
+    -->
+
+    <rect class="ink slab" x="496" y="32" width="168" height="224"/>
+    <polygon class="cut" points="512,72 632,54 632,70 512,80"/>
+    <polygon class="cut" points="512,120 632,102 632,118 512,128"/>
+    <polygon class="cut" points="512,168 632,150 632,166 512,176"/>
+    <polygon class="cut" points="512,216 632,198 632,214 512,224"/>
+
+    <rect class="green column" x="680" y="32" width="56" height="224"/>
+
+    <rect class="orange slab" x="752" y="56" width="240" height="200"/>
+    <polygon class="wedge" points="776,112 896,94 896,110 776,120"/>
+    <polygon class="wedge" points="776,160 896,142 896,158 776,168"/>
+    <polygon class="wedge" points="776,208 896,190 896,206 776,216"/>
+  </svg>
+
+  <p class="name">AVIA</p>
+  <p class="tagline">Entrega urbana multicategoria: restaurantes, lanchonetes, farmácias e adegas, na porta em minutos.</p>
+</div>
+</body>
+</html>

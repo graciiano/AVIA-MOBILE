@@ -1,0 +1,102 @@
+# AVIA
+
+Entrega urbana multicategoria: restaurantes, lanchonetes, farmácias e adegas numa só sacola, em minutos. A linguagem visual é rápida e urbana — geometria aerodinâmica, superfícies de alto contraste, dados em mono — e evita de propósito os clichês de delivery (moto, scooter, sacola de papel, talheres cruzados, verde de "fresquinho").
+
+Este sistema foi construído a partir do guia de identidade AVIA v1.0 e das oito telas de produto que vieram com ele (boas-vindas, login, início, busca, detalhe de loja, sacola, acompanhamento de pedido, perfil). Todos os valores aqui são os valores exatos do guia; nada foi arredondado nem inventado.
+
+## Princípios
+
+1. **Direção, não decoração.** O eixo de 12° para frente é o único gesto gráfico da marca. Ele aparece na travessa do monograma e em mais nada: sem setas sobrando, sem linhas de velocidade, sem itálico.
+2. **Borda, não sombra.** A hierarquia se faz com `outline-variant` e com os três níveis de `surface-container`. A única sombra do sistema está na moldura de celular dos espécimes, que não é interface.
+3. **Laranja é ação, verde é confiança.** `tangerine` move o pedido para frente (CTA, turbo, rota ativa). `emerald` diz que algo é confiável ou está disponível (farmácia, loja verificada, aberto, grátis). Nenhum dos dois é decorativo: um acento que não significa nada é um acento errado.
+4. **Dado é mono.** Preço, nota, ETA, horário e contagem vão em `mono-sm` com `tabular-nums`, para não dançar enquanto atualizam. Texto é `Inter`, títulos são `Plus Jakarta Sans`.
+5. **Obsidiana é o palco.** Momentos de marca — splash, onboarding, banner turbo, cartão de rota ao vivo — são blocos `obsidian` dentro da tela clara. O resto é branco quente e quieto.
+
+## Cores
+
+Quatro cores de marca, oito cores semânticas de ação, oito de superfície, duas de erro. Dois temas: `light` (o tema do produto hoje) e `dark` (base pronta, ainda não aplicada às telas). Os valores completos e a nota de uso de cada token estão na aba Colors.
+
+### As quatro cores de marca
+
+| Token | Valor | O que é |
+| --- | --- | --- |
+| `tangerine` | `#FF5A1F` | Acento primário. CTA, badge turbo, rota ativa. |
+| `emerald` | `#00A878` | Acento secundário. Farmácia, disponibilidade, verificação. |
+| `obsidian` | `#121417` | Tinta e superfície escura. Títulos, chão do ícone, splash. |
+| `off-white` | `#F8F9FA` | Tela do produto e tinta sobre obsidiana. |
+
+### A regra que não pode ser quebrada
+
+`tangerine` e `emerald` são **cores de preenchimento, nunca de texto sobre fundo claro.** Sobre `surface` claro elas dão 2,96:1 e 2,90:1 — as duas reprovam o mínimo de 4,5:1.
+
+Para escrever ou desenhar ícone na cor do acento, use o par escuro:
+
+| Em vez de | Use | Contraste sobre `surface` claro |
+| --- | --- | --- |
+| `tangerine` como texto | `on-tangerine-tint` (`#5E1700`) | 12,46:1 |
+| `emerald` como texto | `secondary` (`#006C4C`) | 6,46:1 |
+
+No tema escuro os pares legíveis são `primary` (`#FF8B66`, 8,03:1) e `secondary` (`#37C18F`, 8,07:1) sobre `surface`. As telas já seguem essa regra — o ícone de aba ativa, o rótulo `DESTAQUE DA CASA` e o `OPEN` da farmácia usam os tokens escuros, não os de marca. O sistema só torna a regra explícita.
+
+Dois outros pares conferidos: `on-surface` sobre `surface` dá 17,5:1, `on-surface-variant` sobre `surface` dá 8,84:1 no claro e 10,8:1 no escuro. `on-tangerine` sobre `tangerine` dá 5,92:1 — por isso o rótulo de botão laranja é obsidiano e não branco (branco daria 3,12:1, válido só a partir de 24px).
+
+### Uma inconsistência herdada, a decidir
+
+`primary` vale `#121417` no tema claro e `#FF8B66` no escuro. Ou seja: o botão primário é obsidiano no claro e laranja no escuro — não é o mesmo botão em dois temas, são dois botões. Mantive os dois valores como estão no guia, mas isto precisa de uma decisão antes do build: **o botão primário da AVIA é obsidiano ou laranja?** Hoje as telas usam os dois (`Finalizar pedido` é obsidiano, `Ver sacola` e `Entrar na AVIA` são laranja), o que deixa o fluxo sem um acento de ação único.
+
+## Tipografia
+
+Duas famílias, três papéis.
+
+- **Plus Jakarta Sans** (700/800) — display, headline, title e **label**. Geométrica, contraforte aberto, boa em caixa alta apertada. Note que rótulo de botão e de chip são Jakarta, não Inter: é o que dá o ar de interface rápida.
+- **Inter** (400/500) — body e metadado. Contraforte aberto e numeral tabular mantêm dosagem de farmácia, ETA e preço fáceis de varrer no celular.
+- **JetBrains Mono** (500) — só `mono-sm`, só dado.
+
+Quinze estilos ao todo, na aba Typography. As três coisas a lembrar:
+
+- Pares mobile existem e são obrigatórios: `display-lg` só em web, `display-lg-mobile` no celular. O mesmo para `display-md`.
+- `letterSpacing` é negativo em tudo acima de 14px e positivo nos rótulos pequenos. Não zere: é o que faz o título fechar e o rótulo abrir.
+- `body-md` (14/20) é o piso do texto corrido. Abaixo disso, só `label-sm` e `mono-sm`, e só para rótulo e dado.
+
+As três fontes são do Google Fonts e não têm arquivo local neste sistema. Carregue os pesos 600/700/800 de Plus Jakarta Sans, 400/500/600 de Inter e 500 de JetBrains Mono.
+
+## Espaçamento e raio
+
+Grade de 4px. `gutter-md` (16px) é o padding de cartão e a margem de tela no mobile — é o valor que aparece mais vezes no produto. `page-margin` (32px) é só web e tablet.
+
+O raio carrega significado: **`radius-full` para tudo que se toca ou se lê como status** (botão, chip, pílula, badge, avatar, campo de busca), `radius-lg` para o que contém conteúdo, `radius-xl` para destaque e moldura. O raio DEFAULT do tema é 12px, igual a `radius-md`.
+
+## Movimento
+
+Três durações, herdadas do guia e deliberadamente curtas:
+
+| Papel | Duração | Curva |
+| --- | --- | --- |
+| Mudança de estado (hover, pressed, chip selecionado) | 120ms | `ease-out` |
+| Entrada de superfície (sheet, modal, cartão) | 240ms | `cubic-bezier(0.2, 0, 0, 1)` |
+| Saída de superfície | 160ms | `cubic-bezier(0.3, 0, 1, 1)` |
+
+Saída mais rápida que entrada, sempre. Nada se move por mais de 240ms, e nada se move só para enfeitar — o que anima é estado e posição. (O formato deste sistema não guarda tokens de movimento, por isso eles ficam escritos aqui.)
+
+## Iconografia
+
+**Material Symbols Outlined**, peso variável, tamanho casado com o estilo de texto ao lado (`title-lg` para ícone de 18px em aba e cartão, `title-md` para 15px em linha).
+
+- Estado ativo preenche o ícone (`font-variation-settings: 'FILL' 1`) em vez de trocar a cor sozinho — é assim que a aba de navegação marca a página atual.
+- Ícone colorido segue a regra de contraste das cores: `on-tangerine-tint` e `secondary`, não `tangerine` e `emerald`.
+- Vocabulário por categoria, fixo no produto: `restaurant` e `ramen_dining` (restaurantes), `local_cafe` (lanchonetes), `local_pharmacy` (farmácias), `local_bar` (bebidas), `bolt` (turbo), `near_me` (em rota), `location_on` (endereço), `receipt_long` (pedidos).
+- Ícone nunca é o único portador de significado: sempre acompanhado de rótulo ou de `aria-label`.
+
+## Logos
+
+Sete arquivos vetoriais na aba Assets, grupo **Logos**, com a tabela de qual usar sobre qual fundo. Resumo: `avia-mark-tile.svg` nos cabeçalhos do app, `avia-app-icon.svg` como ícone de app, `avia-wordmark.svg` no splash e no onboarding, variantes `-ink` para fundo claro. Copie os arquivos; o monograma não se redesenha.
+
+## O que ainda não existe
+
+Sendo honesto sobre o estado do sistema:
+
+- **Nenhum componente com código.** As telas existem como HTML Tailwind de referência, mas este sistema ainda não traz um bundle de componentes. Os padrões de botão, chip, cartão de loja, linha de item e barra inferior estão descritos nas telas e prontos para serem extraídos.
+- **Tema escuro não aplicado.** Os valores `dark` estão completos e conferidos, mas nenhuma tela foi desenhada neles.
+- **Sem fontes locais.** As três famílias vêm do Google Fonts; se o app precisar funcionar offline, os arquivos `.woff2` entram em `fonts/`.
+- **Fotografia.** As telas usam fotos de loja e prato em cartão e em capa de categoria, sempre com véu obsidiano quando há texto por cima. Não há guia de fotografia nem imagens próprias no sistema.
+- **A decisão do botão primário**, acima.

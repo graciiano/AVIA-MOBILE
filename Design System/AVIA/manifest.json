@@ -1,0 +1,103 @@
+{
+  "manifestVersion": 3,
+  "name": "AVIA",
+  "namespace": "AVIA",
+  "files": [
+    "assets/Logos/README.md",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "avia-mark-tile.svg",
+        "avia-mark.svg",
+        "avia-mark-ink.svg",
+        "avia-app-icon.svg",
+        "avia-app-icon-alt.svg",
+        "avia-wordmark.svg",
+        "avia-wordmark-ink.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/avia-mark-tile.svg",
+          "id": "1311538b0aca0c944498df1884068b94"
+        },
+        {
+          "path": "assets/Logos/avia-mark.svg",
+          "id": "dfc0eeaff9888adeb68365e237a79cc2"
+        },
+        {
+          "path": "assets/Logos/avia-mark-ink.svg",
+          "id": "ec044bf1cc30368e92a38589f28fc354"
+        },
+        {
+          "path": "assets/Logos/avia-app-icon.svg",
+          "id": "7ff462362c04c851e9582609059d9d51"
+        },
+        {
+          "path": "assets/Logos/avia-app-icon-alt.svg",
+          "id": "6383cc4da8f29d2d23c8178a4560a324"
+        },
+        {
+          "path": "assets/Logos/avia-wordmark.svg",
+          "id": "b5c7e88c503c2024e6e030bc1f5b9e6e"
+        },
+        {
+          "path": "assets/Logos/avia-wordmark-ink.svg",
+          "id": "e86e9668b98a9f138c95a08d2407dd58"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Logos/avia-app-icon-alt.svg": {
+        "store": "blob",
+        "id": "6383cc4da8f29d2d23c8178a4560a324",
+        "bytes": 329,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/avia-app-icon.svg": {
+        "store": "blob",
+        "id": "7ff462362c04c851e9582609059d9d51",
+        "bytes": 329,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/avia-mark-ink.svg": {
+        "store": "blob",
+        "id": "ec044bf1cc30368e92a38589f28fc354",
+        "bytes": 279,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/avia-mark-tile.svg": {
+        "store": "blob",
+        "id": "1311538b0aca0c944498df1884068b94",
+        "bytes": 327,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/avia-mark.svg": {
+        "store": "blob",
+        "id": "dfc0eeaff9888adeb68365e237a79cc2",
+        "bytes": 279,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/avia-wordmark-ink.svg": {
+        "store": "blob",
+        "id": "e86e9668b98a9f138c95a08d2407dd58",
+        "bytes": 634,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/avia-wordmark.svg": {
+        "store": "blob",
+        "id": "b5c7e88c503c2024e6e030bc1f5b9e6e",
+        "bytes": 634,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 2811
+  }
+}

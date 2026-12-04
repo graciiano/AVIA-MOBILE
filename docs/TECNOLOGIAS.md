@@ -1,0 +1,120 @@
+# AVIA — Tecnologias
+
+> Visão geral da stack. Detalhes do back-end em [`BACKEND_STACK.md`](./BACKEND_STACK.md) e [`BACKEND_ESTRUTURA.md`](./BACKEND_ESTRUTURA.md).
+> Itens marcados **[A DECIDIR]** ainda estão em aberto.
+
+---
+
+## 1. Visão da arquitetura
+
+```
+                ┌──────────────────────┐
+                │   App AVIA (mobile)  │  Cliente · Entregador · Atendente · Loja · Interno
+                └──────────┬───────────┘
+                           │
+┌───────────────┐   ┌──────┴────────┐   ┌──────────────────────┐
+│ Landing page  │   │  API AVIA     │   │ Painel Web           │
+│ (site público)│──►│ Spring Boot   │◄──│ Estabelecimento +    │
+└───────────────┘   │ REST + WS     │   │ Backoffice Interno   │
+                    └──────┬────────┘   └──────────────────────┘
+                           │
+        ┌──────────┬───────┼──────────┬──────────────┐
+        ▼          ▼       ▼          ▼              ▼
+   PostgreSQL    Redis   Storage    Gateway de     Push / SMS /
+   (+PostGIS)  (cache,  (S3/MinIO)  pagamento      WhatsApp
+               filas)
+```
+
+Tudo roda em **containers Docker**, orquestrados localmente por **Docker Compose**.
+
+---
+
+## 2. Repositórios
+
+Um repositório por aplicação (GitHub `graciiano`):
+
+| Repositório | Pasta local | Conteúdo |
+|---|---|---|
+| **AVIA-BACKEND** | `AVIA/back` | API Java / Spring Boot, `docker-compose.yml`, docs de back-end |
+| **AVIA-FRONTEND** | `AVIA/front` | Landing page + painel web (estabelecimento e interno), Design System |
+| **AVIA-MOBILE** | `AVIA/mobile` | App AVIA, Design System |
+
+Cada repositório tem uma pasta `docs/` com as regras de negócio e este arquivo. Os documentos detalhados do back-end (`BACKEND_STACK.md`, `BACKEND_ESTRUTURA.md`) ficam no AVIA-BACKEND. A fonte oficial dos documentos é o projeto AVIA no Claude; ao alterar, atualizar as cópias nos repositórios.
+
+---
+
+## 3. Back-end — decidido
+
+| Item | Tecnologia |
+|---|---|
+| Linguagem | **Java 25 (LTS)** |
+| Framework | **Spring Boot 4.1.x** (Spring Framework 7) |
+| Persistência | **Spring Data JPA** (Hibernate 7) |
+| Banco de dados | **PostgreSQL 18** + extensão **PostGIS** (geolocalização) |
+| Migrações | **Flyway** |
+| Segurança | **Spring Security** + JWT (access + refresh token) |
+| Build | **Maven** |
+| Containers | **Docker** + **Docker Compose** |
+
+Detalhes, versões e justificativas em [`BACKEND_STACK.md`](./BACKEND_STACK.md).
+
+---
+
+## 4. Infraestrutura de apoio
+
+| Necessidade | Tecnologia | Observação |
+|---|---|---|
+| Cache, sessões de OTP, rate limit, localização em tempo real de entregadores | **Redis** | Container no compose |
+| Armazenamento de arquivos (fotos de produtos, documentos) | **MinIO** (dev) / **S3 compatível** (prod) | API compatível com S3 |
+| E-mails em desenvolvimento | **Mailpit** | Captura e-mails localmente |
+| Tempo real (status do pedido, novo pedido na loja, posição do entregador) | **WebSocket (STOMP)** via Spring | Pode evoluir para broker externo |
+| Push notifications | **Firebase Cloud Messaging (FCM)** | Android e iOS |
+| SMS/WhatsApp OTP | **[A DECIDIR]** (ex.: Twilio, Zenvia, WhatsApp Cloud API) | |
+| Gateway de pagamento (Pix, cartão, split) | **[A DECIDIR]** (ex.: Mercado Pago, Asaas, Pagar.me) | Precisa suportar split |
+| Mapas / geocodificação / rotas | **[A DECIDIR]** (Google Maps Platform ou Mapbox / OpenStreetMap) | |
+| CI/CD | **GitHub Actions** | Build, testes, imagem Docker |
+| Observabilidade | Spring Boot Actuator + Micrometer + Prometheus/Grafana | Logs estruturados JSON |
+| Hospedagem | **[A DECIDIR]** (VPS com Docker, Render, AWS, Fly.io…) | |
+
+---
+
+## 5. Front-end web — [A DECIDIR]
+
+Dois produtos web:
+
+1. **Landing page** — institucional, planos, cidades, cadastro de interesse. Prioridade: SEO e performance.
+2. **Painel do estabelecimento + Backoffice interno** — aplicação autenticada, tempo real, tabelas, formulários, relatórios.
+
+Opções avaliadas:
+
+| Opção | Prós | Contras |
+|---|---|---|
+| **Next.js (React) + TypeScript** | SSR/SSG para SEO da landing, mesmo framework para o painel, ecossistema enorme, combina com React Native | Mais "peças" para aprender |
+| **Angular** | Estruturado, bom para painéis grandes, familiar para quem vem de Java | SEO da landing exige SSR extra; não reaproveita com mobile |
+| **Vue/Nuxt** | Curva de aprendizado suave, SSR com Nuxt | Ecossistema menor que React |
+
+**Recomendação:** Next.js + TypeScript + Tailwind, usando os tokens do `Design System/AVIA/tokens.json`. Landing e painel podem ser dois apps no mesmo projeto `front/`.
+
+---
+
+## 6. Mobile — [A DECIDIR]
+
+Um único app com navegação condicionada ao perfil.
+
+| Opção | Prós | Contras |
+|---|---|---|
+| **React Native (Expo) + TypeScript** | Compartilha linguagem/lógica com o front web (se React), OTA updates, build na nuvem (EAS) | Performance de mapas exige atenção |
+| **Flutter** | UI consistente, ótima performance | Dart separado do restante da stack |
+| **Kotlin Multiplatform** | Próximo do Java do back-end | Ecossistema de UI iOS ainda menos maduro |
+
+**Recomendação:** React Native com Expo, se o web for React. Requisitos obrigatórios em qualquer opção: localização em segundo plano (entregador), push, mapas, câmera (documentos/foto da entrega), modo offline básico para o entregador.
+
+---
+
+## 7. Padrões transversais
+
+- **API**: REST JSON versionada (`/api/v1`), documentada com **OpenAPI/Swagger** (springdoc). Front e mobile podem gerar clientes tipados a partir do OpenAPI.
+- **Datas**: sempre UTC no banco/API (ISO-8601); fuso da cidade usado só na exibição.
+- **Dinheiro**: `BigDecimal` no Java e `NUMERIC(12,2)` no banco — nunca `double`.
+- **Idioma**: código e banco em inglês; textos de UI e documentação em português.
+- **Git**: branches `main` (produção), `develop` (integração), `feature/*`, `fix/*`; commits no padrão **Conventional Commits**.
