@@ -20,9 +20,9 @@
                            │
         ┌──────────┬───────┼──────────┬──────────────┐
         ▼          ▼       ▼          ▼              ▼
-   PostgreSQL    Redis   Storage    Gateway de     Push / SMS /
-   (+PostGIS)  (cache,  (S3/MinIO)  pagamento      WhatsApp
-               filas)
+   PostgreSQL    Redis   Storage    API de         Push / SMS /
+   (+PostGIS)  (cache,  (S3/MinIO)  pagamentos,    WhatsApp
+               filas)               Google login
 ```
 
 Tudo roda em **containers Docker**, orquestrados localmente por **Docker Compose**.
@@ -69,8 +69,9 @@ Detalhes, versões e justificativas em [`BACKEND_STACK.md`](./BACKEND_STACK.md).
 | E-mails em desenvolvimento | **Mailpit** | Captura e-mails localmente |
 | Tempo real (status do pedido, novo pedido na loja, posição do entregador) | **WebSocket (STOMP)** via Spring | Pode evoluir para broker externo |
 | Push notifications | **Firebase Cloud Messaging (FCM)** | Android e iOS |
+| Login com Google | **Google Identity (OpenID Connect)** — Sign in with Google no web e Google Sign-In / Credential Manager no mobile | O back-end valida o ID token do Google e emite o JWT da AVIA |
 | SMS/WhatsApp OTP | **[A DECIDIR]** (ex.: Twilio, Zenvia, WhatsApp Cloud API) | |
-| Gateway de pagamento (Pix, cartão, split) | **[A DECIDIR]** (ex.: Mercado Pago, Asaas, Pagar.me) | Precisa suportar split |
+| API de pagamentos (Pix, cartão, split, assinaturas) | **[A DECIDIR]** (ex.: Mercado Pago, Asaas, Pagar.me, Stripe) | Precisa suportar split com subcontas, webhooks e tokenização de cartão no front/app |
 | Mapas / geocodificação / rotas | **[A DECIDIR]** (Google Maps Platform ou Mapbox / OpenStreetMap) | |
 | CI/CD | **GitHub Actions** | Build, testes, imagem Docker |
 | Observabilidade | Spring Boot Actuator + Micrometer + Prometheus/Grafana | Logs estruturados JSON |

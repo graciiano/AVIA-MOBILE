@@ -1,6 +1,6 @@
 # AVIA — Regras de Negócio
 
-> Documento vivo. Versão 0.1 — dezembro/2026.
+> Documento vivo. Versão 0.2 — dezembro/2026 (login com Google e API de pagamentos).
 > Regras marcadas com **[SUGESTÃO]** foram adicionadas além do escopo inicial e devem ser validadas.
 > Valores marcados com **[A DEFINIR]** são placeholders.
 
@@ -25,9 +25,24 @@ A plataforma é composta por:
 
 Todos os perfis usam a **mesma conta/autenticação**. Uma pessoa pode ter **mais de um perfil** (ex.: um entregador que também é cliente). Ao logar com múltiplos perfis, o app pergunta qual "modo" usar e permite alternar.
 
+### 2.0 Formas de login
+
+| Forma | Onde | Observação |
+|---|---|---|
+| **Login com Google** | App, painel web e landing page | Nome, e-mail e foto vêm da conta Google |
+| **Telefone + código (OTP)** | App | Código de 6 dígitos por SMS/WhatsApp |
+| **E-mail + senha** | Painel web | Alternativa para quem não usa Google |
+
+Regras:
+- **Telefone verificado é obrigatório** para fazer pedidos, aceitar entregas ou operar uma loja, mesmo para quem entrou com Google. No primeiro acesso via Google, o app pede o telefone e envia o código de verificação.
+- **Vinculação de contas**: se o e-mail da conta Google (verificado pelo Google) já pertencer a uma conta AVIA, o login com Google é vinculado a essa conta em vez de criar outra. O usuário pode vincular ou desvincular o Google nas configurações, desde que mantenha ao menos uma outra forma de acesso.
+- A AVIA **nunca recebe nem guarda a senha do Google**; só recebe a confirmação de identidade do Google.
+- Se a conta Google for desativada ou o acesso for revogado, o usuário continua entrando pelo telefone.
+- **Perfis internos** só podem usar login com Google com contas do domínio corporativo da AVIA (Google Workspace) **[A DEFINIR domínio]**, sempre com verificação em duas etapas; contas Google pessoais não dão acesso ao backoffice.
+
 ### 2.1 Cliente
 - Pessoa que faz pedidos.
-- Cadastro aberto (auto-cadastro) com nome, telefone (obrigatório e verificado por SMS/WhatsApp OTP) e e-mail (opcional).
+- Cadastro aberto (auto-cadastro) **com Google** ou com nome, telefone (verificado por SMS/WhatsApp OTP) e e-mail (opcional).
 - CPF **opcional**, exigido apenas para emissão de nota fiscal ou pagamento que o exija.
 - Pode cadastrar vários endereços; um deles é o padrão.
 
@@ -78,7 +93,8 @@ Subperfis com permissões distintas:
 2. Envia documentos: CNPJ/CPF, comprovante de endereço, alvará (opcional conforme cidade), dados bancários/Pix.
 3. Escolhe um plano (seção 9).
 4. Status: `PENDENTE` → `EM_ANALISE` → `APROVADO` | `REPROVADO` (com motivo).
-5. Após aprovado, a loja só fica visível quando tiver: ao menos 1 categoria com 1 produto ativo, horário de funcionamento configurado e área de entrega definida.
+5. Após aprovada, a loja é cadastrada como **recebedor (subconta) na API de pagamentos**, que faz a própria verificação de identidade e dados bancários. A loja só pode receber pagamentos online depois que essa conta estiver ativa; até lá, aceita apenas pagamento na entrega.
+6. Após aprovado, a loja só fica visível quando tiver: ao menos 1 categoria com 1 produto ativo, horário de funcionamento configurado e área de entrega definida.
 
 ### 4.2 Categorias de loja
 Restaurante, lanchonete, pizzaria, açaí/sorveteria, padaria, mercado/mercearia, farmácia, bebidas/adega, pet shop, outros. Uma loja pode ter várias.
@@ -170,17 +186,32 @@ Atendente pode lançar pedidos feitos por telefone/WhatsApp no painel, para usar
 
 ## 7. Pagamentos
 
+### 7.0 API de pagamentos
+
+Todo pagamento online é processado por uma **API de pagamentos de terceiros** (provedor **[A DEFINIR]**, ex.: Mercado Pago, Asaas, Pagar.me, Stripe). A AVIA não processa cartões diretamente.
+
+Regras:
+- **A AVIA nunca armazena dados de cartão.** O cartão é digitado no componente seguro do provedor, que devolve um token; só o token (e os 4 últimos dígitos e bandeira, para exibição) é guardado.
+- **Pix** é gerado pela API (QR Code e copia-e-cola com validade de 15 min).
+- **Split automático**: no momento do pagamento, a API já divide o valor entre a loja (subconta), a AVIA (comissão e taxas) e o entregador parceiro (taxa de entrega e gorjeta), conforme seção 8.
+- **Confirmação só pela API**: um pedido só é considerado pago quando a API confirma (por webhook ou consulta). Uma confirmação enviada pelo app nunca é aceita.
+- Webhooks são validados pela assinatura do provedor e processados **uma única vez** (o mesmo evento recebido de novo é ignorado).
+- **Estornos e reembolsos** são feitos pela API, sempre ligados ao pagamento original.
+- **Cobrança dos planos** (mensalidade e faturas de débito das lojas) também é feita pela API, por Pix, boleto ou cartão recorrente.
+- Cartões salvos: o cliente pode salvar cartões para compras futuras (token guardado no provedor) e removê-los quando quiser.
+- Requisitos para escolher o provedor: Pix, cartão de crédito e débito, split com subcontas (marketplace), repasse automático por Pix, webhooks, estorno parcial, assinatura recorrente e boas taxas para valores baixos.
+
 ### 7.1 Formas
 | Forma | Momento | Observação |
 |---|---|---|
-| **Pix** (online) | No checkout | QR Code / copia-e-cola via gateway; confirmação automática por webhook |
-| **Cartão de crédito/débito** (online) | No checkout | Via gateway; cartão tokenizado, nunca armazenado pela AVIA |
+| **Pix** (online) | No checkout | QR Code / copia-e-cola gerado pela API de pagamentos; confirmação automática por webhook |
+| **Cartão de crédito/débito** (online) | No checkout | Via API de pagamentos; cartão tokenizado, nunca armazenado pela AVIA |
 | **Dinheiro na entrega** | Na entrega | Cliente informa se precisa de troco e para quanto |
 | **Cartão na entrega (maquininha)** | Na entrega | Só se a loja/entregador tiver maquininha |
 | **Pix na entrega** | Na entrega | Pix direto para a loja (chave exibida) |
 
 - Cada loja escolhe quais formas aceita.
-- Pagamentos online são feitos via gateway com **split** (parte da loja, parte da AVIA, parte do entregador parceiro). Gateway **[A DEFINIR]** (ex.: Mercado Pago, Asaas, Pagar.me, Stripe).
+- Pagamentos online (Pix e cartão no app) passam sempre pela API de pagamentos (seção 7.0).
 
 ### 7.2 Valores do pedido
 ```
@@ -192,7 +223,7 @@ subtotal (itens + complementos)
 ```
 
 ### 7.3 Reembolso
-- Pagamento online: estorno pelo gateway (Pix devolvido, cartão estornado).
+- Pagamento online: estorno pela API de pagamentos (Pix devolvido, cartão estornado).
 - Pagamento na entrega cancelado antes da entrega: nada a reembolsar.
 - **[SUGESTÃO]** Crédito em carteira AVIA como opção mais rápida que estorno.
 
@@ -202,9 +233,9 @@ subtotal (itens + complementos)
 
 - **Comissão AVIA**: percentual sobre o subtotal dos pedidos online feitos pelo app (varia por plano).
 - **Pedidos pagos na entrega** (dinheiro/maquininha): a loja recebe o valor cheio; a comissão AVIA é lançada como **débito** e cobrada no fechamento.
-- **Ciclo de repasse** à loja: semanal **[A DEFINIR]** — saldo = vendas online − comissões − débitos de pedidos offline − taxas de logística.
-- Se o saldo ficar negativo, gera **fatura** (boleto/Pix) com vencimento em 5 dias. Atraso > 10 dias → loja suspensa.
-- **Entregador parceiro**: recebe 100% da taxa de entrega (menos taxa de plataforma [A DEFINIR]) + gorjeta integral; repasse diário ou sob demanda via Pix (mínimo R$ [A DEFINIR]).
+- **Repasse à loja**: a parte da loja nos pedidos online cai na subconta dela na API de pagamentos já com a comissão descontada (split), e é transferida para a conta bancária no prazo do provedor ou no ciclo configurado **[A DEFINIR]**.
+- **Acerto semanal**: débitos que o split não cobre (comissão de pedidos pagos na entrega, taxas de logística) são descontados dos próximos repasses ou, se não houver saldo, cobrados por **fatura** (boleto/Pix gerado pela API) com vencimento em 5 dias. Atraso > 10 dias → loja suspensa.
+- **Entregador parceiro**: recebe 100% da taxa de entrega (menos taxa de plataforma [A DEFINIR]) + gorjeta integral; também é cadastrado como recebedor na API de pagamentos, com repasse diário ou sob demanda via Pix (mínimo R$ [A DEFINIR]).
 - **Prestação de contas do dinheiro em espécie**: quando o entregador parceiro recebe em dinheiro, o valor fica como "saldo a acertar" com a loja; o sistema mostra o acerto de cada dia.
 - Toda movimentação vira lançamento em **extrato** (loja e entregador), imutável; correções são feitas com lançamentos de estorno.
 
@@ -277,7 +308,8 @@ Exibidos na landing page. Valores sugeridos — **[A DEFINIR]**:
 
 ## 15. Segurança, privacidade e LGPD
 
-- Autenticação por telefone + OTP (principal) e e-mail + senha (painéis web). **2FA obrigatório para perfis Interno**.
+- Autenticação por **login com Google**, telefone + OTP e e-mail + senha (painéis web), conforme seção 2.0. **2FA obrigatório para perfis Interno**.
+- Dados de pagamento ficam com a API de pagamentos (seção 7.0); a AVIA guarda só tokens e identificadores.
 - Senhas armazenadas com hash forte (BCrypt/Argon2).
 - Dados pessoais minimizados: loja e entregador só veem nome, endereço de entrega e telefone mascarado do cliente, e apenas enquanto o pedido estiver ativo.
 - Cliente pode **exportar e excluir** seus dados (exclusão = anonimização; pedidos permanecem para fins fiscais).
