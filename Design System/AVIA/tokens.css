@@ -12,8 +12,8 @@
   --on-obsidian: #f8f9fa; /* Tinta sobre obsidian, nos dois temas (17,5:1). Títulos e números dentro de cartões escuros. */
   --off-white: #f8f9fa; /* Branco quente da marca, constante nos dois temas. Letras do logotipo e do monograma sobre fundo escuro. */
   --on-off-white: #121417; /* Tinta sobre off-white, nos dois temas. */
-  --primary: #121417; /* Ação primária do app: botão Finalizar pedido, chip de filtro selecionado, botão Adicionar. ATENÇÃO: herdado do guia com significados diferentes por tema — tinta no claro, laranja clareado no escuro. Decidir antes do build se o botão primário é obsidiano ou laranja nos dois temas. */
-  --on-primary: #ffffff; /* Tinta sobre primary. Rótulo do botão primário. */
+  --primary: #ff5a1f; /* Ação primária do app, igual nos dois temas (decisão de 05/12/2026): Finalizar pedido, Ver sacola, Entrar na AVIA, chip selecionado, Adicionar. Mesmo valor de tangerine; só preenchimento — texto laranja usa on-tangerine-tint. */
+  --on-primary: #121417; /* Tinta sobre primary, nos dois temas: rótulo obsidiano (5,92:1). */
   --primary-container: #ffede8; /* Container de acento primário. Mesmos valores de tangerine-tint; prefira tangerine-tint em contexto de marca e este em componentes de biblioteca. */
   --on-primary-container: #5e1700; /* Tinta sobre primary-container. */
   --secondary: #006c4c; /* Verde legível para TEXTO e ícones: status OPEN, valor Grátis, confirmações da trilha de pedido. 6,46:1 no claro e 8,07:1 no escuro. É este token, não emerald, que escreve em verde. */
@@ -44,8 +44,8 @@
   --on-obsidian: #f8f9fa;
   --off-white: #f8f9fa;
   --on-off-white: #121417;
-  --primary: #ff8b66;
-  --on-primary: #3a0b00;
+  --primary: #ff5a1f;
+  --on-primary: #121417;
   --primary-container: #5e1700;
   --on-primary-container: #ffdbd0;
   --secondary: #37c18f;
