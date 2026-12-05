@@ -36,13 +36,13 @@ Para escrever ou desenhar ícone na cor do acento, use o par escuro:
 | `tangerine` como texto | `on-tangerine-tint` (`#5E1700`) | 12,46:1 |
 | `emerald` como texto | `secondary` (`#006C4C`) | 6,46:1 |
 
-No tema escuro os pares legíveis são `primary` (`#FF8B66`, 8,03:1) e `secondary` (`#37C18F`, 8,07:1) sobre `surface`. As telas já seguem essa regra — o ícone de aba ativa, o rótulo `DESTAQUE DA CASA` e o `OPEN` da farmácia usam os tokens escuros, não os de marca. O sistema só torna a regra explícita.
+No tema escuro os pares legíveis são `on-tangerine-tint` (`#FFDBD0`) e `secondary` (`#37C18F`, 8,07:1) sobre `surface`; `tangerine` também passa sobre o `surface` escuro (5,92:1). As telas já seguem essa regra — o ícone de aba ativa, o rótulo `DESTAQUE DA CASA` e o `OPEN` da farmácia usam os tokens escuros, não os de marca. O sistema só torna a regra explícita.
 
 Dois outros pares conferidos: `on-surface` sobre `surface` dá 17,5:1, `on-surface-variant` sobre `surface` dá 8,84:1 no claro e 10,8:1 no escuro. `on-tangerine` sobre `tangerine` dá 5,92:1 — por isso o rótulo de botão laranja é obsidiano e não branco (branco daria 3,12:1, válido só a partir de 24px).
 
-### Uma inconsistência herdada, a decidir
+### Botão primário: laranja nos dois temas (decidido em 05/12/2026)
 
-`primary` vale `#121417` no tema claro e `#FF8B66` no escuro. Ou seja: o botão primário é obsidiano no claro e laranja no escuro — não é o mesmo botão em dois temas, são dois botões. Mantive os dois valores como estão no guia, mas isto precisa de uma decisão antes do build: **o botão primário da AVIA é obsidiano ou laranja?** Hoje as telas usam os dois (`Finalizar pedido` é obsidiano, `Ver sacola` e `Entrar na AVIA` são laranja), o que deixa o fluxo sem um acento de ação único.
+O guia herdado tinha `primary` obsidiano (`#121417`) no tema claro e laranja clareado (`#FF8B66`) no escuro, e as telas misturavam os dois (`Finalizar pedido` obsidiano, `Ver sacola` e `Entrar na AVIA` laranja). **Decisão: o botão primário é `tangerine` (`#FF5A1F`) com rótulo obsidiano (`#121417`, 5,92:1), igual nos dois temas.** É a regra "laranja é ação" aplicada a um único acento de ação no fluxo inteiro. `primary` e `on-primary` passaram a esses valores no `tokens.json` e no `tokens.css`; a ação secundária usa contorno (`outline`) sobre `surface`, e o bloco escuro continua sendo `obsidian` quando o fundo precisa ser escuro.
 
 ## Tipografia
 
@@ -99,4 +99,3 @@ Sendo honesto sobre o estado do sistema:
 - **Tema escuro não aplicado.** Os valores `dark` estão completos e conferidos, mas nenhuma tela foi desenhada neles.
 - **Sem fontes locais.** As três famílias vêm do Google Fonts; se o app precisar funcionar offline, os arquivos `.woff2` entram em `fonts/`.
 - **Fotografia.** As telas usam fotos de loja e prato em cartão e em capa de categoria, sempre com véu obsidiano quando há texto por cima. Não há guia de fotografia nem imagens próprias no sistema.
-- **A decisão do botão primário**, acima.

@@ -48,7 +48,7 @@ color: #121417;
 | `--on-emerald-tint` | #003826 | #bdffde | Tinta sobre emerald-tint. Rótulo de status de farmácia e de disponibilidade. |
 | `--on-obsidian` | #f8f9fa | #f8f9fa | Tinta sobre obsidian, nos dois temas (17,5:1). Títulos e números dentro de cartões escuros. |
 | `--on-off-white` | #121417 | #121417 | Tinta sobre off-white, nos dois temas. |
-| `--on-primary` | #ffffff | #3a0b00 | Tinta sobre primary. Rótulo do botão primário. |
+| `--on-primary` | #121417 | #121417 | Tinta sobre primary, nos dois temas: rótulo obsidiano do botão primário (5,92:1). |
 | `--on-primary-container` | #5e1700 | #ffdbd0 | Tinta sobre primary-container. |
 | `--on-secondary` | #ffffff | #002114 | Tinta sobre secondary, quando secondary é usado como preenchimento. |
 | `--on-secondary-container` | #003826 | #bdffde | Tinta sobre secondary-container. |
@@ -99,7 +99,7 @@ color: #ff5a1f;
 | `--emerald-tint` | #bdffde | #005138 | Superfície verde suave: placa de farmácia, pílula ABERTA, faixa de frete grátis. |
 | `--obsidian` | #121417 | #121417 | Preto azulado da marca, constante nos dois temas. Chão do ícone de app, cartão de ETA ao vivo, banner turbo, bloco editorial de login, placa do monograma. Diferente de surface no tema escuro: use obsidian quando o bloco deve ser escuro mesmo no tema claro. |
 | `--off-white` | #f8f9fa | #f8f9fa | Branco quente da marca, constante nos dois temas. Letras do logotipo e do monograma sobre fundo escuro. |
-| `--primary` | #121417 | #ff8b66 | Ação primária do app: botão Finalizar pedido, chip de filtro selecionado, botão Adicionar. ATENÇÃO: herdado do guia com significados diferentes por tema — tinta no claro, laranja clareado no escuro. Decidir antes do build se o botão primário é obsidiano ou laranja nos dois temas. |
+| `--primary` | #ff5a1f | #ff5a1f | Ação primária do app, igual nos dois temas (decisão de 05/12/2026). Mesmo valor de tangerine; só preenchimento — texto laranja usa on-tangerine-tint. |
 | `--primary-container` | #ffede8 | #5e1700 | Container de acento primário. Mesmos valores de tangerine-tint; prefira tangerine-tint em contexto de marca e este em componentes de biblioteca. |
 | `--secondary` | #006c4c | #37c18f | Verde legível para TEXTO e ícones: status OPEN, valor Grátis, confirmações da trilha de pedido. 6,46:1 no claro e 8,07:1 no escuro. É este token, não emerald, que escreve em verde. |
 | `--secondary-container` | #bdffde | #005138 | Container de acento secundário. Mesmos valores de emerald-tint; prefira emerald-tint em contexto de marca. |
