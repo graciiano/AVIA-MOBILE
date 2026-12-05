@@ -9,7 +9,7 @@ Este sistema foi construído a partir do guia de identidade AVIA v1.0 e das oito
 1. **Direção, não decoração.** O eixo de 12° para frente é o único gesto gráfico da marca. Ele aparece na travessa do monograma e em mais nada: sem setas sobrando, sem linhas de velocidade, sem itálico.
 2. **Borda, não sombra.** A hierarquia se faz com `outline-variant` e com os três níveis de `surface-container`. A única sombra do sistema está na moldura de celular dos espécimes, que não é interface.
 3. **Laranja é ação, verde é confiança.** `tangerine` move o pedido para frente (CTA, turbo, rota ativa). `emerald` diz que algo é confiável ou está disponível (farmácia, loja verificada, aberto, grátis). Nenhum dos dois é decorativo: um acento que não significa nada é um acento errado.
-4. **Dado é mono.** Preço, nota, ETA, horário e contagem vão em `mono-sm` com `tabular-nums`, para não dançar enquanto atualizam. Texto é `Inter`, títulos são `Plus Jakarta Sans`.
+4. **Dado é mono.** Preço, nota, ETA, horário e contagem vão em `mono-sm` (ou `mono-lg`, quando o número é o protagonista: ETA, valor da corrida, código de entrega, métrica) com `tabular-nums`, para não dançar enquanto atualizam. Texto é `Inter`, títulos são `Plus Jakarta Sans`.
 5. **Obsidiana é o palco.** Momentos de marca — splash, onboarding, banner turbo, cartão de rota ao vivo — são blocos `obsidian` dentro da tela clara. O resto é branco quente e quieto.
 
 ## Cores
@@ -50,7 +50,7 @@ Duas famílias, três papéis.
 
 - **Plus Jakarta Sans** (700/800) — display, headline, title e **label**. Geométrica, contraforte aberto, boa em caixa alta apertada. Note que rótulo de botão e de chip são Jakarta, não Inter: é o que dá o ar de interface rápida.
 - **Inter** (400/500) — body e metadado. Contraforte aberto e numeral tabular mantêm dosagem de farmácia, ETA e preço fáceis de varrer no celular.
-- **JetBrains Mono** (500) — só `mono-sm`, só dado.
+- **JetBrains Mono** (500) — `mono-sm` e `mono-lg`, só dado.
 
 Quinze estilos ao todo, na aba Typography. As três coisas a lembrar:
 
