@@ -93,6 +93,7 @@
   --text-label-md: 600 12px/16px var(--font-display); /* Rótulo de chip, de pílula de endereço e de link de texto. */
   --text-label-sm: 600 11px/14px var(--font-display); /* Rótulo de aba inferior, badge de status, sobrelinha em caixa alta. */
   --text-mono-sm: 500 12px/16px var(--font-mono); /* Dados: preço, nota, contagem, horário, sobrelinha técnica em caixa alta. Sempre com tabular-nums. */
+  --text-mono-lg: 500 28px/34px var(--font-mono); /* Dado grande: ETA ao vivo, valor da corrida, código de entrega, contador e métricas. Sempre com tabular-nums. */
 }
 .display-lg {
   font-family: var(--font-display);
@@ -191,4 +192,11 @@
   line-height: 16px;
   font-weight: 500;
   letter-spacing: 0px;
+}
+.mono-lg {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
 }

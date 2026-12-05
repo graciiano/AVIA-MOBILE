@@ -137,6 +137,7 @@ font-family: var(--font-display);   /* the family alone */
 | `label-md` | `.label-md`, `--text-label-md` | 12px / 16px, letter-spacing 0.2px | 600 | `display` | Rótulo de chip, de pílula de endereço e de link de texto. |
 | `label-sm` | `.label-sm`, `--text-label-sm` | 11px / 14px, letter-spacing 0.4px | 600 | `display` | Rótulo de aba inferior, badge de status, sobrelinha em caixa alta. |
 | `mono-sm` | `.mono-sm`, `--text-mono-sm` | 12px / 16px | 500 | `mono` | Dados: preço, nota, contagem, horário, sobrelinha técnica em caixa alta. Sempre com tabular-nums. |
+| `mono-lg` | `.mono-lg`, `--text-mono-lg` | 28px / 34px | 500 | `mono` | Dado grande: ETA ao vivo, valor da corrida, código de entrega, contador e métricas. Sempre com tabular-nums. |
 
 ### Families
 
