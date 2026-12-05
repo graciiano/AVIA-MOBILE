@@ -14,7 +14,7 @@ Este sistema foi construído a partir do guia de identidade AVIA v1.0 e das oito
 
 ## Cores
 
-Quatro cores de marca, oito cores semânticas de ação, oito de superfície, duas de erro. Dois temas: `light` (o tema do produto hoje) e `dark` (base pronta, ainda não aplicada às telas). Os valores completos e a nota de uso de cada token estão na aba Colors.
+Quatro cores de marca, oito cores semânticas de ação, oito de superfície, duas de erro. Dois temas: `light` (o tema do produto hoje) e `dark` (aplicado às telas principais no Figma). Os valores completos e a nota de uso de cada token estão na aba Colors.
 
 ### As quatro cores de marca
 
@@ -91,11 +91,50 @@ Saída mais rápida que entrada, sempre. Nada se move por mais de 240ms, e nada 
 
 Sete arquivos vetoriais na aba Assets, grupo **Logos**, com a tabela de qual usar sobre qual fundo. Resumo: `avia-mark-tile.svg` nos cabeçalhos do app, `avia-app-icon.svg` como ícone de app, `avia-wordmark.svg` no splash e no onboarding, variantes `-ink` para fundo claro. Copie os arquivos; o monograma não se redesenha.
 
+## Figma
+
+Arquivo **AVIA — Design System**: <https://www.figma.com/design/R3EotWLGgsCgH40bsrn21X>
+
+| Página | O que tem |
+| --- | --- |
+| Foundations | Variables (`Color · Light`, `Color · Dark`, `Spacing`, `Radius`), os 15 estilos de texto, logos e o guia de imagens. |
+| Componentes | A biblioteca abaixo, com variantes e propriedades. Ícones próprios em `Icon/*` (traço de 2px, 24px), porque Material Symbols não existe no Figma; no código use Material Symbols com o mesmo nome quando houver equivalente. |
+| Telas | App do cliente (A–F), entregador (G), loja (H), web: landing (I), painel da loja (J), backoffice (K) e tema escuro. Protótipos em Present: 6 fluxos do app e 3 da web. |
+
+As Variables foram conferidas contra o `tokens.json` em 05/12/2026: diferença zero. Se um token mudar, mude nos dois lugares.
+
+## Componentes (o nome no Figma é o nome no código)
+
+Use o mesmo nome em PascalCase para o componente e os mesmos nomes de propriedade e de valor (`type="primary"`, `size="lg"`). Os rótulos de propriedade do Figma estão em português quando descrevem estado de negócio (`Status=Aberto`); no código, traduza o valor para inglês em minúsculas (`status="open"`) e mantenha o nome do componente.
+
+| Grupo | Componentes |
+| --- | --- |
+| Ação | `Button` (Primary, Secondary, Ghost, Destructive · sm, md, lg), `IconButton` (Filled, Tonal, Standard), `Chip` |
+| Status e identidade | `Badge` (Aberto, Fechado, Turbo, Verificado, +18, Esgotado, Novo), `Avatar`, `Divider` |
+| Formulário | `Input` (Text, Phone, Search, Select, Textarea × Default, Focus, Error, Disabled), `OTP`, `OptionGroup` (Radio, Checkbox) |
+| Feedback | `Toast`, `Modal`, `BottomSheet`, `EmptyState`, `Skeleton/StoreCard` |
+| Cliente | `StoreCard`, `ProductRow`, `CartLine`, `PriceSummary`, `OrderStepper`, `DeliveryCode`, `LiveRouteCard`, `ChatBubble`, `BottomNav` (Cliente, Entregador, Loja) |
+| Entregador | `OfferCard`, `Countdown`, `StatementRow` |
+| Web | `Sidebar`, `NavItem`, `Topbar`, `FilterBar`, `MetricCard`, `DataTable`, `OrderCard` (Default, Novo, Atrasado), `KanbanColumn`, `FormSection`, `MapArea` |
+
+## Tema escuro
+
+Aplicado no Figma às telas principais (início, loja, sacola, acompanhamento, oferta do entregador e fila da loja), trocando cada Variable de `Color · Light` pela de mesmo nome em `Color · Dark`. Todos os textos dessas telas passam em 4,5:1 contra o fundo real; nada precisou mudar nos tokens. No código, o tema escuro é só a troca do conjunto de valores: nenhum componente tem cor própria.
+
+## Imagens
+
+Guia completo na página Foundations. Os limites são os do upload do back-end (`StorageService`): JPEG, PNG ou WebP, até 10 MB (PDF só para documentos de cadastro).
+
+| Imagem | Proporção | Tamanho mínimo |
+| --- | --- | --- |
+| Logo da loja | 1:1 | 512 × 512 px |
+| Banner da loja | 16:9 no app, 3:1 na web | 1600 px de largura |
+| Foto de produto | 1:1 na lista, 4:3 no detalhe | 1080 × 1080 px |
+
+Texto sobre foto leva o véu obsidiano: gradiente de `obsidian` 0% (até 35% da altura) a 85% na base, texto `on-obsidian` embaixo à esquerda. Sem foto, use o placeholder: fundo `surface-container-high` com o ícone em `outline` (loja para logo e banner, câmera para produto).
+
 ## O que ainda não existe
 
-Sendo honesto sobre o estado do sistema:
-
-- **Nenhum componente com código.** As telas existem como HTML Tailwind de referência, mas este sistema ainda não traz um bundle de componentes. Os padrões de botão, chip, cartão de loja, linha de item e barra inferior estão descritos nas telas e prontos para serem extraídos.
-- **Tema escuro não aplicado.** Os valores `dark` estão completos e conferidos, mas nenhuma tela foi desenhada neles.
+- **Nenhum componente com código.** Os componentes estão desenhados no Figma (lista acima) e prontos para serem implementados com os mesmos nomes.
 - **Sem fontes locais.** As três famílias vêm do Google Fonts; se o app precisar funcionar offline, os arquivos `.woff2` entram em `fonts/`.
-- **Fotografia.** As telas usam fotos de loja e prato em cartão e em capa de categoria, sempre com véu obsidiano quando há texto por cima. Não há guia de fotografia nem imagens próprias no sistema.
+- **Fotos próprias.** O guia diz como devem ser; as telas usam placeholders.

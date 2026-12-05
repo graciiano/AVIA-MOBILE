@@ -119,3 +119,15 @@ Um único app com navegação condicionada ao perfil.
 - **Dinheiro**: `BigDecimal` no Java e `NUMERIC(12,2)` no banco — nunca `double`.
 - **Idioma**: código e banco em inglês; textos de UI e documentação em português.
 - **Git**: branches `main` (produção), `develop` (integração), `feature/*`, `fix/*`; commits no padrão **Conventional Commits**.
+
+---
+
+## 8. Design (Figma)
+
+| Arquivo | Link | Conteúdo |
+|---|---|---|
+| **AVIA — Design System** | <https://www.figma.com/design/R3EotWLGgsCgH40bsrn21X> | **Foundations** (Variables de cor claro e escuro, espaçamento, raio, 15 estilos de texto, logos, guia de imagens) · **Componentes** (biblioteca do app e da web) · **Telas** (app cliente, entregador e loja; web: landing, painel da loja e backoffice; tema escuro; protótipos navegáveis) |
+
+- Plano gratuito do Figma: 1 modo por coleção (claro e escuro são as coleções `Color · Light` e `Color · Dark`, com os mesmos nomes de token), 3 páginas (seções no lugar de páginas extras) e sem Dev Mode. Para inspecionar medidas e tokens, use o painel de propriedades no modo visualização ou o MCP do Figma.
+- A fonte da verdade dos tokens é `Design System/AVIA/tokens.json`. As Variables do Figma foram conferidas contra ele em 05/12/2026 com diferença zero. Ao mudar um token, mude no Figma e no `tokens.json` (PR no AVIA-MOBILE e cópia no AVIA-FRONTEND).
+- Nomes de componentes e propriedades no Figma são os nomes a usar no código (lista no README do Design System).

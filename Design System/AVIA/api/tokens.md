@@ -20,7 +20,7 @@ color: #f8f9fa;
 
 | token | light | dark | usage |
 | --- | --- | --- | --- |
-| `--surface` | #f8f9fa | #121417 | Chão da tela: feed de lojas, detalhe de loja, sacola, perfil, busca. O tema escuro do app ainda não foi desenhado nas telas; os valores escuros abaixo são a base pronta para isso. |
+| `--surface` | #f8f9fa | #121417 | Chão da tela: feed de lojas, detalhe de loja, sacola, perfil, busca. O tema escuro está aplicado às telas principais no Figma, com todos os textos em 4,5:1 ou mais. |
 | `--surface-container-low` | #ffffff | #1a1c1f | Cartão e barra elevados sobre surface: cartão de loja, barra de navegação superior, barra inferior fixa, cartão de formulário. |
 | `--surface-container` | #f0f0f4 | #2f3034 | Superfície recuada dentro de um cartão: chip de filtro inativo, controle de quantidade, botão circular de ícone, pílula de endereço. |
 | `--surface-container-high` | #e2e2e6 | #45474a | Terceiro nível: estado hover de chip, trilho inativo da rota, indicador de home. |
