@@ -79,22 +79,22 @@ Detalhes, versões e justificativas em [`BACKEND_STACK.md`](./BACKEND_STACK.md).
 
 ---
 
-## 5. Front-end web — [A DECIDIR]
+## 5. Front-end web — decidido
 
-Dois produtos web:
+Decidido em 06/12/2026. Um único app no repositório **AVIA-FRONTEND**, com três áreas (site, painel da loja, backoffice) separadas por route groups do App Router.
 
-1. **Landing page** — institucional, planos, cidades, cadastro de interesse. Prioridade: SEO e performance.
-2. **Painel do estabelecimento + Backoffice interno** — aplicação autenticada, tempo real, tabelas, formulários, relatórios.
+| Item | Tecnologia |
+|---|---|
+| Framework | **Next.js 16** (App Router, Turbopack no dev) + **React 19** |
+| Linguagem | **TypeScript** (strict) |
+| Estilo | **styled-components**, com tema gerado do `Design System/AVIA/tokens.json`. Estilo sempre em arquivo `*.styles.ts` separado do componente |
+| HTTP | **axios**, só na camada `infra/http`, falando com um BFF no próprio Next (token em cookie httpOnly) |
+| Estado | **Redux Toolkit** + react-redux |
+| Testes | **Vitest** + Testing Library + MSW; Playwright para E2E |
+| Qualidade | ESLint (fronteiras entre camadas, sem estilo no componente) + Prettier |
+| Pacotes | **pnpm** (via corepack) |
 
-Opções avaliadas:
-
-| Opção | Prós | Contras |
-|---|---|---|
-| **Next.js (React) + TypeScript** | SSR/SSG para SEO da landing, mesmo framework para o painel, ecossistema enorme, combina com React Native | Mais "peças" para aprender |
-| **Angular** | Estruturado, bom para painéis grandes, familiar para quem vem de Java | SEO da landing exige SSR extra; não reaproveita com mobile |
-| **Vue/Nuxt** | Curva de aprendizado suave, SSR com Nuxt | Ecossistema menor que React |
-
-**Recomendação:** Next.js + TypeScript + Tailwind, usando os tokens do `Design System/AVIA/tokens.json`. Landing e painel podem ser dois apps no mesmo projeto `front/`.
+Arquitetura em camadas (`domain`, `application`, `infra`, `presentation`, `app`) e regras do código em [`ARQUITETURA_FRONT.md`](https://github.com/graciiano/AVIA-FRONTEND/blob/develop/docs/ARQUITETURA_FRONT.md) no AVIA-FRONTEND.
 
 ---
 
