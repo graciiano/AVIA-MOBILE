@@ -70,7 +70,7 @@ Detalhes, versões e justificativas em [`BACKEND_STACK.md`](./BACKEND_STACK.md).
 | Tempo real (status do pedido, novo pedido na loja, posição do entregador) | **WebSocket (STOMP)** via Spring | Pode evoluir para broker externo |
 | Push notifications | **Firebase Cloud Messaging (FCM)** | Android e iOS |
 | Login com Google | **Google Identity (OpenID Connect)** — Sign in with Google no web e Google Sign-In / Credential Manager no mobile | O back-end valida o ID token do Google e emite o JWT da AVIA |
-| SMS/WhatsApp OTP | **[A DECIDIR]** (ex.: Twilio, Zenvia, WhatsApp Cloud API) | |
+| Código de acesso | **E-mail** (SMTP; Mailpit em dev). Provedor de produção [A DECIDIR] (sugestão: Brevo ou Resend, plano gratuito) | SMS/WhatsApp adiado (RN 2.0 v0.3) |
 | API de pagamentos (Pix, cartão, split, assinaturas) | **[A DECIDIR]** (ex.: Mercado Pago, Asaas, Pagar.me, Stripe) | Precisa suportar split com subcontas, webhooks e tokenização de cartão no front/app |
 | Mapas / geocodificação / rotas | **Mapbox** (plano gratuito) | Decidido em 07/12/2026. Atrás da interface `Geocoder`, para poder trocar por OpenStreetMap depois |
 | CI/CD | **GitHub Actions** | Build, testes, imagem Docker |
