@@ -72,10 +72,10 @@ Detalhes, versões e justificativas em [`BACKEND_STACK.md`](./BACKEND_STACK.md).
 | Login com Google | **Google Identity (OpenID Connect)** — Sign in with Google no web e Google Sign-In / Credential Manager no mobile | O back-end valida o ID token do Google e emite o JWT da AVIA |
 | SMS/WhatsApp OTP | **[A DECIDIR]** (ex.: Twilio, Zenvia, WhatsApp Cloud API) | |
 | API de pagamentos (Pix, cartão, split, assinaturas) | **[A DECIDIR]** (ex.: Mercado Pago, Asaas, Pagar.me, Stripe) | Precisa suportar split com subcontas, webhooks e tokenização de cartão no front/app |
-| Mapas / geocodificação / rotas | **[A DECIDIR]** (Google Maps Platform ou Mapbox / OpenStreetMap) | |
+| Mapas / geocodificação / rotas | **Mapbox** (plano gratuito) | Decidido em 07/12/2026. Atrás da interface `Geocoder`, para poder trocar por OpenStreetMap depois |
 | CI/CD | **GitHub Actions** | Build, testes, imagem Docker |
 | Observabilidade | Spring Boot Actuator + Micrometer + Prometheus/Grafana | Logs estruturados JSON |
-| Hospedagem | **[A DECIDIR]** (VPS com Docker, Render, AWS, Fly.io…) | |
+| Hospedagem | **VPS com Docker Compose** (Hostinger KVM 2, 8 GB, São Paulo) | Decidido em 07/12/2026. API, PostGIS, Redis e front na mesma VPS; arquivos no **Cloudflare R2** em produção |
 
 ---
 
@@ -94,21 +94,29 @@ Decidido em 06/12/2026. Um único app no repositório **AVIA-FRONTEND**, com tr�
 | Qualidade | ESLint (fronteiras entre camadas, sem estilo no componente) + Prettier |
 | Pacotes | **pnpm** (via corepack) |
 
-Arquitetura em camadas (`domain`, `application`, `infra`, `presentation`, `app`) e regras do código em [`ARQUITETURA_FRONT.md`](https://github.com/graciiano/AVIA-FRONTEND/blob/develop/docs/ARQUITETURA_FRONT.md) no AVIA-FRONTEND.
+Arquitetura em camadas (`domain`, `application`, `infra`, `## 6. Mobile — decidido
+
+Decidido em 07/12/2026. Um único app no repositório **AVIA-MOBILE**, para **Android e iOS**, com navegação condicionada ao perfil (cliente, entregador, atendente, loja).
+
+| Item | Tecnologia |
+|---|---|
+| Framework | **React Native** com **Expo** |
+| Linguagem | **TypeScript** (strict) |
+| Navegação | **Expo Router** |
+| Build e publicação | **EAS Build** (compila o iOS na nuvem, sem Mac) e **EAS Submit** para as lojas |
+| Atualização sem loja | **EAS Update** (OTA) |
+| Push | **Firebase Cloud Messaging** (APNs no iOS) |
+| Mapas | **Mapbox** |
+
+- **Sem código compartilhado com o AVIA-FRONTEND.** O app gera o próprio cliente tipado da API a partir do OpenAPI e tem arquitetura própria.
+- **Desenvolvimento no Windows:** Expo Go no iPhone para começar; para push, localização em segundo plano e bibliotecas nativas, usar *development build* pelo EAS. O iOS exige conta Apple Developer (US$ 99/ano).
+- **Requisitos obrigatórios:** localização em segundo plano (entregador), push, mapas, câmera (documentos e foto da entrega), offline básico para o entregador e Google Sign-In.
+- **Flutter** foi descartado: UI e animações excelentes, mas com Dart separado do resto da stack, sem diferença para o produto.
+- **Skills de IA** em `.agents/skills` (`skills-lock.json`): oficiais da Expo (`expo-router`, `expo-native-ui`, `expo-design-system`, `expo-data-fetching`, `expo-dev-client`, `eas-app-stores`, `eas-update`) e `vercel-react-native-skills`.
 
 ---
 
-## 6. Mobile — [A DECIDIR]
-
-Um único app com navegação condicionada ao perfil.
-
-| Opção | Prós | Contras |
-|---|---|---|
-| **React Native (Expo) + TypeScript** | Compartilha linguagem/lógica com o front web (se React), OTA updates, build na nuvem (EAS) | Performance de mapas exige atenção |
-| **Flutter** | UI consistente, ótima performance | Dart separado do restante da stack |
-| **Kotlin Multiplatform** | Próximo do Java do back-end | Ecossistema de UI iOS ainda menos maduro |
-
-**Recomendação:** React Native com Expo, se o web for React. Requisitos obrigatórios em qualquer opção: localização em segundo plano (entregador), push, mapas, câmera (documentos/foto da entrega), modo offline básico para o entregador.
+sitos obrigatórios em qualquer opção: localização em segundo plano (entregador), push, mapas, câmera (documentos/foto da entrega), modo offline básico para o entregador.
 
 ---
 
