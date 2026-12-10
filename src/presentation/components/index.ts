@@ -1,5 +1,6 @@
 export { AppText } from './AppText/AppText';
 export { Button } from './Button/Button';
 export { Card } from './Card/Card';
+export { Checkbox } from './Checkbox/Checkbox';
 export { Input } from './Input/Input';
 export { Screen } from './Screen/Screen';

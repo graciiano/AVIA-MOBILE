@@ -67,10 +67,17 @@ O CI (`.github/workflows/ci.yml`) roda os quatro em todo PR para `develop` e `ma
 
 ### Navegação por perfil (RN 2)
 
-Rotas em `src/app`: `index` (carregando), `entrar`, `cliente`, `entregador`, `loja`, `modo` (seletor), `sem-acesso` (conta só interna) e `indisponivel` (sem conexão). O `RootNavigator` envolve cada uma num `Stack.Protected` com as guardas de `routeGuards`. **No máximo uma guarda vale por vez**: quando a sessão muda, o Expo Router vai sozinho para a única tela liberada.
+Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`), `cliente`, `entregador`, `loja`, `modo` (seletor), `sem-acesso` (conta só interna) e `indisponivel` (sem conexão). O `RootNavigator` envolve cada uma num `Stack.Protected` com as guardas de `routeGuards`. **No máximo uma guarda vale por vez**: quando a sessão muda, o Expo Router vai sozinho para a única tela liberada.
 
 | Papéis | Abre em |
 |---|---|
 | só `CUSTOMER` / `COURIER` / `STORE_OWNER` ou `ATTENDANT` | direto no modo |
 | dois ou mais | último modo usado; sem histórico, o seletor |
 | só `INTERNAL_*` | aviso para usar o painel web |
+
+### Login (card [MOB] Login)
+
+- E-mail + código (RN 2.0): `entrar/email` pede o código (`POST /auth/email/code`), respeita o `resendIn` e o `Retry-After` (429) com contagem e entra com 6 dígitos (`textContentType="oneTimeCode"`).
+- Primeiro acesso: o 422 `SIGNUP_DATA_REQUIRED` abre o cadastro (nome, celular com máscara, aceite dos termos) e o **mesmo código** é reenviado com os dados. O telefone é validado no app com a mesma regra da API (`PhoneNumbers`).
+- Versão dos termos em `EXPO_PUBLIC_TERMS_VERSION` (igual ao `TERMS_VERSION` da API); link opcional em `EXPO_PUBLIC_TERMS_URL`.
+- Ao abrir a sessão, as guardas levam ao modo (ou ao seletor). Google entra com o development build (Infra 3/8).

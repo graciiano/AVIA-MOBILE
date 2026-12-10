@@ -1,0 +1,6 @@
+# Todo texto em LF, também no Windows (Prettier e CI no Linux esperam LF).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.zip binary

@@ -1,6 +1,6 @@
 import type { AppMode } from '@/domain/entities/AppMode';
 import type { Role, User } from '@/domain/entities/User';
-import type { Tokens } from '@/domain/ports';
+import type { AuthResult, Tokens } from '@/domain/ports';
 
 import type { Dependencies } from '../dependencies';
 
@@ -24,6 +24,16 @@ export function fakeDependencies(
   let tokens: Tokens | null = options.tokens ?? null;
   let lastMode: AppMode | null = options.lastMode ?? null;
   const deps = {
+    auth: {
+      requestEmailCode: jest.fn(async (_email: string) => ({ expiresIn: 600, resendIn: 60 })),
+      verifyEmailCode: jest.fn(
+        async (_input: { email: string; code: string; signup?: unknown }): Promise<AuthResult> => ({
+          tokens: { accessToken: 'novo-a', refreshToken: 'novo-r' },
+          user: options.user ?? aUser(),
+          newUser: false,
+        }),
+      ),
+    },
     session: {
       me: jest.fn(async () => options.user ?? aUser()),
       logout: jest.fn(async () => undefined),
