@@ -23,3 +23,16 @@ export interface SessionRepository {
   /** Encerra a sessão deste aparelho na API. Idempotente. */
   logout(): Promise<void>;
 }
+
+export type EmailCodeSent = { expiresIn: number; resendIn: number };
+
+/** Dados do primeiro acesso (422 SIGNUP_DATA_REQUIRED), enviados com o mesmo código. */
+export type SignupData = { name: string; phone: string; termsVersion: string };
+
+export type AuthResult = { tokens: Tokens; user: User; newUser: boolean };
+
+/** Login sem senha (RN 2.0). */
+export interface AuthRepository {
+  requestEmailCode(email: string): Promise<EmailCodeSent>;
+  verifyEmailCode(input: { email: string; code: string; signup?: SignupData }): Promise<AuthResult>;
+}
