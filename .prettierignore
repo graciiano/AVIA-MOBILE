@@ -1,0 +1,9 @@
+node_modules
+.expo
+dist
+coverage
+Design System
+.agents
+package-lock.json
+docs
+*.md
