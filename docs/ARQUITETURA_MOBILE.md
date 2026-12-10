@@ -47,3 +47,30 @@ O CI (`.github/workflows/ci.yml`) roda os quatro em todo PR para `develop` e `ma
 - Instalar pacotes com `npx expo install <pacote>`, que escolhe a versão compatível com o SDK.
 - As pastas `android/` e `ios/` são geradas (Continuous Native Generation) e não vão para o Git. Configuração nativa só no `app.json`/`app.config.ts` e em config plugins.
 - O Expo Go só tem os módulos nativos dele. Push, localização em segundo plano, Mapbox e Google Sign-In precisam de *development build* (card Infra 3/8).
+
+## Base do app (Infra 4/8)
+
+### Tema
+
+- A fonte da verdade é `Design System/AVIA/tokens.json`. `npm run theme` gera `src/presentation/theme/tokens.generated.ts` (não edite à mão); um teste falha se o arquivo gerado estiver desatualizado.
+- `ThemeProvider` segue o tema do sistema, com troca manual (`setPreference`). Estilos que dependem do tema ficam em `*.styles.ts` (`makeStyles(theme)`) e entram com `useThemedStyles`.
+- Fontes via `expo-font` (`FONTS`): Plus Jakarta Sans (display), Inter (corpo), JetBrains Mono (números). No React Native cada peso é uma família.
+- Componentes base em `src/presentation/components`: `AppText`, `Button`, `Input`, `Card`, `Screen`.
+
+### API e sessão
+
+- `HttpClient` (`src/infra/http`) usa `EXPO_PUBLIC_API_URL` + `/api/v1`, manda `Authorization: Bearer` e converte o problem+json em `DomainError`.
+- Refresh automático no 401, numa **fila única**: o refresh token é rotativo e reusar um já trocado derruba todas as sessões da conta. Refresh recusado apaga os tokens e volta ao login.
+- Tokens, `deviceId` e último modo ficam no `expo-secure-store` (Keychain/Keystore), nunca no AsyncStorage nem em log (RN 15).
+- DTOs em `src/infra/http/dto.ts`, espelho manual; `npm run api:types` gera os tipos do `/v3/api-docs` com a API rodando.
+- Estado com Redux Toolkit: [ADR 0001](./adr/0001-estado-redux-toolkit.md).
+
+### Navegação por perfil (RN 2)
+
+Rotas em `src/app`: `index` (carregando), `entrar`, `cliente`, `entregador`, `loja`, `modo` (seletor), `sem-acesso` (conta só interna) e `indisponivel` (sem conexão). O `RootNavigator` envolve cada uma num `Stack.Protected` com as guardas de `routeGuards`. **No máximo uma guarda vale por vez**: quando a sessão muda, o Expo Router vai sozinho para a única tela liberada.
+
+| Papéis | Abre em |
+|---|---|
+| só `CUSTOMER` / `COURIER` / `STORE_OWNER` ou `ATTENDANT` | direto no modo |
+| dois ou mais | último modo usado; sem histórico, o seletor |
+| só `INTERNAL_*` | aviso para usar o painel web |

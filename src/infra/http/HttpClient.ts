@@ -1,0 +1,152 @@
+import type { TokenStore } from '@/domain/ports';
+
+import { ApiError, toDomainError } from './ApiError';
+import type { AuthDto } from './dto';
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export type RequestOptions = {
+  body?: unknown;
+  /** Manda o `Authorization: Bearer`. Padrão: sim. */
+  auth?: boolean;
+};
+
+export type HttpClientOptions = {
+  /** Ex.: http://192.168.0.10:8080. O cliente acrescenta `/api/v1`. */
+  baseUrl: string;
+  tokens: TokenStore;
+  deviceId: () => Promise<string>;
+  fetch?: typeof fetch;
+  /** Chamado quando o refresh é recusado: a sessão acabou. */
+  onSessionExpired?: () => void;
+};
+
+/**
+ * Cliente da API com Bearer e refresh automático.
+ *
+ * O refresh token é rotativo e reusar um já trocado derruba todas as sessões da conta (back,
+ * `POST /auth/refresh`). Por isso o refresh roda numa fila única: vários 401 ao mesmo tempo
+ * esperam a mesma troca. E se o token já mudou desde que a chamada saiu, ela só repete.
+ *
+ * Nunca escreve token em log (RN 15).
+ */
+export class HttpClient {
+  private refreshing: Promise<boolean> | null = null;
+  private readonly fetchFn: typeof fetch;
+  onSessionExpired?: () => void;
+
+  constructor(private readonly options: HttpClientOptions) {
+    this.fetchFn = options.fetch ?? ((...args) => fetch(...args));
+    this.onSessionExpired = options.onSessionExpired;
+  }
+
+  get<T>(path: string, options?: Omit<RequestOptions, 'body'>) {
+    return this.request<T>('GET', path, options);
+  }
+
+  post<T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'body'>) {
+    return this.request<T>('POST', path, { ...options, body });
+  }
+
+  put<T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'body'>) {
+    return this.request<T>('PUT', path, { ...options, body });
+  }
+
+  delete<T>(path: string, options?: Omit<RequestOptions, 'body'>) {
+    return this.request<T>('DELETE', path, options);
+  }
+
+  /** Faz a chamada e devolve o corpo; erros saem como `DomainError`. */
+  async request<T>(method: Method, path: string, { body, auth = true }: RequestOptions = {}) {
+    try {
+      return await this.send<T>(method, path, body, auth);
+    } catch (error) {
+      throw toDomainError(error);
+    }
+  }
+
+  private async send<T>(method: Method, path: string, body: unknown, auth: boolean): Promise<T> {
+    const usedToken = auth ? ((await this.options.tokens.load())?.accessToken ?? null) : null;
+    let response = await this.call(method, path, body, usedToken);
+
+    if (response.status === 401 && usedToken) {
+      const current = (await this.options.tokens.load())?.accessToken ?? null;
+      const renewed = current && current !== usedToken ? true : await this.refresh();
+      if (renewed) {
+        const fresh = (await this.options.tokens.load())?.accessToken ?? null;
+        response = await this.call(method, path, body, fresh);
+      }
+    }
+
+    if (!response.ok) {
+      throw ApiError.fromProblem(
+        response.status,
+        await readJson(response),
+        response.headers.get('Retry-After'),
+      );
+    }
+    if (response.status === 204) return undefined as T;
+    return (await readJson(response)) as T;
+  }
+
+  private call(method: Method, path: string, body: unknown, accessToken: string | null) {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    return this.fetchFn(`${this.options.baseUrl}/api/v1${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
+  /** Troca o refresh token. Uma troca por vez; quem chega durante a troca espera a mesma. */
+  refresh(): Promise<boolean> {
+    if (!this.refreshing) {
+      this.refreshing = this.doRefresh().finally(() => {
+        this.refreshing = null;
+      });
+    }
+    return this.refreshing;
+  }
+
+  private async doRefresh(): Promise<boolean> {
+    const stored = await this.options.tokens.load();
+    if (!stored) return false;
+    let response: Response;
+    try {
+      response = await this.call(
+        'POST',
+        '/auth/refresh',
+        { refreshToken: stored.refreshToken, deviceId: await this.options.deviceId() },
+        null,
+      );
+    } catch {
+      // Sem rede: mantém os tokens para tentar depois.
+      return false;
+    }
+    if (!response.ok) {
+      if (response.status === 401) {
+        await this.options.tokens.clear();
+        this.onSessionExpired?.();
+      }
+      return false;
+    }
+    const auth = (await readJson(response)) as AuthDto;
+    await this.options.tokens.save({
+      accessToken: auth.accessToken,
+      refreshToken: auth.refreshToken,
+    });
+    return true;
+  }
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}

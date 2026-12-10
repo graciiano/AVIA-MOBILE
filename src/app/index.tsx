@@ -1,3 +1,3 @@
-import { WelcomeScreen } from '@/presentation/screens/WelcomeScreen';
+import { LoadingScreen } from '@/presentation/screens/LoadingScreen';
 
-export default WelcomeScreen;
+export default LoadingScreen;

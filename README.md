@@ -4,7 +4,7 @@ App **AVIA**: um único app para Android e iOS, para todos os perfis (cliente, l
 
 React Native + **Expo** (SDK 58) + Expo Router + TypeScript. Arquitetura em [docs/ARQUITETURA_MOBILE.md](./docs/ARQUITETURA_MOBILE.md).
 
-- [Regras de negócio](./docs/REGRAS_DE_NEGOCIO.md) · [Tecnologias](./docs/TECNOLOGIAS.md)
+- [Regras de negócio](./docs/REGRAS_DE_NEGOCIO.md) · [Tecnologias](./docs/TECNOLOGIAS.md) · [ADRs](./docs/adr)
 - Design System (tokens, logos): [`Design System/AVIA`](./Design%20System/AVIA)
 - API: repositório **AVIA-BACKEND**
 
@@ -14,6 +14,7 @@ Pré-requisitos: Node 24 e o app **Expo Go** no celular (Play Store ou App Store
 
 ```bash
 npm install
+cp .env.example .env   # ajuste EXPO_PUBLIC_API_URL para o IP do computador
 npx expo start
 ```
 
