@@ -1,25 +1,16 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { AppText, Screen } from '@/presentation/components';
 import { APP_NAME } from '@/shared/app';
 
-/** Tela inicial provisória, até o login do card [MOB] Login. */
+/** Entrada de quem não está logado. O formulário de login chega no card [MOB] Login. */
 export function WelcomeScreen() {
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.content}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {APP_NAME}
-        </Text>
-        <Text style={styles.subtitle}>Delivery da sua cidade. Em construção.</Text>
-      </View>
-    </SafeAreaView>
+    <Screen centered>
+      <AppText accessibilityRole="header" variant="displayLgMobile" style={{ textAlign: 'center' }}>
+        {APP_NAME}
+      </AppText>
+      <AppText variant="bodyLg" color="onSurfaceVariant" style={{ textAlign: 'center' }}>
+        Delivery da sua cidade. Em construção.
+      </AppText>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
-  content: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
-  title: { fontSize: 40, fontWeight: '700' },
-  subtitle: { fontSize: 16, textAlign: 'center' },
-});
