@@ -56,6 +56,27 @@
       "source": "vercel-labs/skills",
       "sourceType": "github"
     },
+    "github-actions": {
+      "commit": "59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+      "computedHash": "ad180ec4e5dbc0b73695c269cd9e1bae465222ab7afb27ea4df2c162efcaadee",
+      "skillPath": "skills/github-actions/SKILL.md",
+      "source": "callstackincubator/agent-skills",
+      "sourceType": "github"
+    },
+    "react-native-testing": {
+      "commit": "e2d987e3a7bdd16ce906efb9173b415ab06fcaa1",
+      "computedHash": "94512be2571e32c68004c2fc65cc5ab7ec21d454deccf11edf3c1e3a06e429b2",
+      "skillPath": "skills/react-native-testing/SKILL.md",
+      "source": "callstack/react-native-testing-library",
+      "sourceType": "github"
+    },
+    "sentry-react-native-sdk": {
+      "commit": "9f54eb021916a7cff2c04a9f4e4c1f9439f3202c",
+      "computedHash": "ce16538f95d94c956904213f3cd54abb5790645f4d9dab63a3e75731ebba4636",
+      "skillPath": "skills/sentry-react-native-sdk/SKILL.md",
+      "source": "getsentry/sentry-agent-skills",
+      "sourceType": "github"
+    },
     "vercel-react-native-skills": {
       "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
       "computedHash": "4c160f1f4e623b989cadb71f42a0813be574d172acf5e32a6411c87f3e28c05a",
