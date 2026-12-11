@@ -17,6 +17,7 @@ const KEYS = {
   refreshToken: 'avia.refreshToken',
   deviceId: 'avia.deviceId',
   lastMode: 'avia.lastMode',
+  pushToken: 'avia.pushToken',
 } as const;
 
 export class SecureTokenStore implements TokenStore {
@@ -49,6 +50,15 @@ export class SecurePreferenceStore implements PreferenceStore {
 
   async setLastMode(mode: AppMode): Promise<void> {
     await SecureStore.setItemAsync(KEYS.lastMode, mode, OPTIONS);
+  }
+
+  getPushToken(): Promise<string | null> {
+    return SecureStore.getItemAsync(KEYS.pushToken, OPTIONS);
+  }
+
+  async setPushToken(token: string | null): Promise<void> {
+    if (token) await SecureStore.setItemAsync(KEYS.pushToken, token, OPTIONS);
+    else await SecureStore.deleteItemAsync(KEYS.pushToken, OPTIONS);
   }
 }
 

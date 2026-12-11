@@ -82,6 +82,14 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - Versão dos termos em `EXPO_PUBLIC_TERMS_VERSION` (igual ao `TERMS_VERSION` da API); link opcional em `EXPO_PUBLIC_TERMS_URL`.
 - Ao abrir a sessão, as guardas levam ao modo (ou ao seletor). Google entra com o development build (Infra 3/8).
 
+### Push (Infra 5/8)
+
+- Decisão em `docs/adr/0002-push.md`: `expo-notifications` com o token nativo do aparelho (FCM no Android), atrás da porta `PushMessaging`.
+- Logado, o app registra o token se a permissão já existe (`enablePush({ ask: false })`). O pedido do sistema só abre pelo botão do `PushPrimerCard`, que explica o uso antes (RN 15).
+- O token registrado fica no `expo-secure-store`. Quando muda, é registrado de novo; no logout sai da API (`DELETE /me/device-token`) antes de a sessão acabar.
+- Tocar na notificação: `routeForNotification` (domínio) leva `orderId` para `/pedido/{id}` e `type: OFFER` para o início do entregador. A tela do pedido é provisória até os cards Telas 5/13 e 12/13.
+- Canal Android `pedidos` (importância máxima, com som). iOS pendente da conta Apple (chave APNs).
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.

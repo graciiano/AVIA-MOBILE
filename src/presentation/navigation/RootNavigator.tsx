@@ -1,11 +1,13 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { routeGuards } from '@/application/navigation/routeGuards';
+import { enablePush, listenPush } from '@/application/push/pushSlice';
 import { restoreSession } from '@/application/session/sessionSlice';
 import { selectSession, useAppDispatch, useAppSelector } from '@/application/store';
+import { routeForNotification } from '@/domain/notifications/notificationRoute';
 import { useTheme } from '@/presentation/theme';
 
 /**
@@ -26,6 +28,8 @@ export function RootNavigator() {
   useEffect(() => {
     if (!guard.loading) SplashScreen.hideAsync().catch(() => undefined);
   }, [guard.loading]);
+
+  usePush(session.status === 'authenticated', session.mode);
 
   return (
     <>
@@ -59,8 +63,47 @@ export function RootNavigator() {
         <Stack.Protected guard={guard.modeSelect}>
           <Stack.Screen name="modo" />
         </Stack.Protected>
+        <Stack.Protected guard={guard.inMode}>
+          <Stack.Screen name="pedido/[id]" options={{ headerShown: true, title: 'Pedido' }} />
+        </Stack.Protected>
       </Stack>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
     </>
   );
+}
+
+/**
+ * Push depois do login (RN 13): registra o token se a permissão já existe (o pedido do sistema
+ * fica com a tela de explicação) e abre a tela certa ao tocar numa notificação.
+ */
+function usePush(signedIn: boolean, mode: ReturnType<typeof selectSession>['mode']) {
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const modeRef = useRef(mode);
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    dispatch(enablePush({ ask: false }));
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    dispatch(
+      listenPush((data) => {
+        const route = routeForNotification(data, modeRef.current);
+        if (route) router.push(route as Href);
+      }),
+    )
+      .unwrap()
+      .then((unsubscribe) => {
+        if (cancelled) unsubscribe();
+        else stop = unsubscribe;
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [signedIn, dispatch, router]);
 }
