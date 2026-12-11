@@ -125,7 +125,8 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
   - rua, número, bairro, complemento e apelido (Casa, Trabalho ou outro nome). O primeiro endereço vira o padrão.
 - **Geocodificação:** porta `Geocoder`, com `MapboxGeocoder` (Geocoding API v6, token público `EXPO_PUBLIC_MAPBOX_TOKEN`, só Brasil, perto da posição). Sem token, a busca não acha nada e o app pede o endereço de outra forma.
 - **Cidade:** vem do lugar geocodificado e precisa estar em `GET /public/cities` (comparação sem acento, com a UF). Fora da lista, ou se a API responder `CITY_NOT_SERVED` / `ADDRESS_OUTSIDE_CITY`, a tela vira "Ainda não chegamos em X" e envia um lead `CITY_REQUEST` (`POST /public/leads`).
-- **Pendente:** editar um endereço existente (hoje é excluir e criar de novo).
+- **Editar** (`/enderecos/[id]`): o mesmo formulário, preenchido. Sem mexer no pino, salva com a cidade já gravada (`cityId`); mexendo, a cidade vem do lugar novo e passa de novo pela RN 3. Excluir pede confirmação.
+- **Ponto de referência** opcional, para o entregador achar a porta.
 
 ### Início e busca (Telas 2/13, RN 3, RN 4.3 e RN 5)
 

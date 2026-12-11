@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { Alert, FlatList, Pressable, View } from 'react-native';
 
 import {
   deleteAddress,
@@ -30,6 +30,13 @@ export function AddressListScreen() {
   useEffect(() => {
     dispatch(loadAddresses());
   }, [dispatch]);
+
+  function confirmDelete(id: string, title: string) {
+    Alert.alert(`Excluir ${title}?`, 'O endereço sai da sua lista.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Excluir', style: 'destructive', onPress: () => dispatch(deleteAddress(id)) },
+    ]);
+  }
 
   async function useSelected() {
     if (!selected) return;
@@ -72,9 +79,19 @@ export function AddressListScreen() {
               </View>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={`Editar ${title}`}
+                hitSlop={8}
+                onPress={() =>
+                  router.push({ pathname: '/enderecos/[id]', params: { id: item.id } })
+                }
+              >
+                <Ionicons name="create-outline" size={20} color={theme.colors.onSurfaceVariant} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
                 accessibilityLabel={`Excluir ${title}`}
                 hitSlop={8}
-                onPress={() => dispatch(deleteAddress(item.id))}
+                onPress={() => confirmDelete(item.id, title)}
               >
                 <Ionicons name="trash-outline" size={20} color={theme.colors.onSurfaceVariant} />
               </Pressable>

@@ -66,16 +66,27 @@ const NOT_SERVED = ['CITY_NOT_SERVED', 'ADDRESS_OUTSIDE_CITY'];
  */
 export const saveAddress = createAsyncThunk<
   SaveResult,
-  { id?: string; draft: Omit<AddressDraft, 'cityId'>; city: string; state: string },
+  {
+    id?: string;
+    draft: Omit<AddressDraft, 'cityId'>;
+    /** Do lugar geocodificado; vazios na edição sem mexer no pino. */
+    city: string;
+    state: string;
+    /** Cidade já gravada, usada quando o lugar não foi geocodificado de novo. */
+    cityId?: string;
+  },
   ThunkConfig & { state: { addresses: AddressState } }
 >(
   'addresses/save',
-  async ({ id, draft, city, state }, { extra, dispatch, getState, rejectWithValue }) => {
+  async ({ id, draft, city, state, cityId }, { extra, dispatch, getState, rejectWithValue }) => {
     try {
-      const cities = await dispatch(loadCities()).unwrap();
-      const match = matchCity(cities, { city, state });
-      if (!match) return { status: 'notServed', city, state };
-      const full = { ...draft, cityId: match.id };
+      let resolved = cityId;
+      if (city || !resolved) {
+        const cities = await dispatch(loadCities()).unwrap();
+        resolved = matchCity(cities, { city, state })?.id;
+      }
+      if (!resolved) return { status: 'notServed', city, state };
+      const full = { ...draft, cityId: resolved };
       const address = id
         ? await extra.addresses.update(id, full)
         : await extra.addresses.create(full, getState().addresses.items.length === 0);

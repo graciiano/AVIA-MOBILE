@@ -1,14 +1,17 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import { aPlace, anAddress, fakeDependencies } from '@/application/testing/fakes';
 
 import { renderWithProviders } from '../../testing/render';
 import { AddressListScreen } from './AddressListScreen';
+import { EditAddressScreen } from './EditAddressScreen';
 import { NewAddressScreen } from './NewAddressScreen';
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
-  useRouter: () => ({ back: jest.fn(), canGoBack: () => false }),
+  useRouter: () => ({ back: jest.fn(), canGoBack: () => false, push: jest.fn() }),
+  useLocalSearchParams: () => ({ id: 'a-casa' }),
 }));
 
 describe('lista de endereços', () => {
@@ -23,6 +26,21 @@ describe('lista de endereços', () => {
     await fireEvent.press(screen.getByText('Usar este endereço'));
     expect(deps.addresses.makeDefault).toHaveBeenCalledWith('a-trab');
     expect(store.getState().addresses.items[0]!.id).toBe('a-trab');
+  });
+
+  it('excluir pede confirmação antes', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const deps = fakeDependencies({
+      addresses: [anAddress(), anAddress({ id: 'a-trab', label: 'Trabalho', isDefault: false })],
+    });
+    await renderWithProviders(<AddressListScreen />, deps);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir Trabalho' }));
+    expect(deps.addresses.remove).not.toHaveBeenCalled();
+
+    const buttons = alert.mock.calls[0]![2]!;
+    buttons.find((button) => button.text === 'Excluir')!.onPress!();
+    await waitFor(() => expect(deps.addresses.remove).toHaveBeenCalledWith('a-trab'));
+    alert.mockRestore();
   });
 
   it('sem endereços convida a adicionar', async () => {
@@ -83,5 +101,24 @@ describe('novo endereço', () => {
     await renderWithProviders(<NewAddressScreen />, deps);
     await fireEvent.press(screen.getByText('Usar minha localização'));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Busque pelo endereço/);
+  });
+
+  it('edita um endereço salvo sem mexer no pino, mantendo a cidade', async () => {
+    const deps = fakeDependencies({
+      addresses: [anAddress({ label: 'Casa da mãe', complement: null, reference: null })],
+    });
+    await renderWithProviders(<EditAddressScreen />, deps);
+    expect(await screen.findByDisplayValue('Rua das Flores')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Casa da mãe')).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('Ponto de referência'), 'Portão azul');
+    await fireEvent.press(screen.getByText('Salvar endereço'));
+    await waitFor(() =>
+      expect(deps.addresses.update).toHaveBeenCalledWith(
+        'a-casa',
+        expect.objectContaining({ reference: 'Portão azul', label: 'Casa da mãe', cityId: 'c1' }),
+      ),
+    );
+    expect(deps.cities.listActive).not.toHaveBeenCalled();
   });
 });
