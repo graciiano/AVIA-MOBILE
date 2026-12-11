@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "doctor": "expo-doctor",
     "theme": "node scripts/theme/generate.js",
-    "api:types": "node scripts/api-types.mjs"
+    "api:types": "node scripts/api-types.mjs",
+    "brand": "node scripts/brand/generate-assets.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
@@ -53,6 +54,7 @@
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
     "prettier": "^3.10.2",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3"
   },
   "jest": {
