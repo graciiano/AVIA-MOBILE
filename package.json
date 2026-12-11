@@ -21,6 +21,7 @@
     "@expo-google-fonts/inter": "^0.4.3",
     "@expo-google-fonts/jetbrains-mono": "^0.4.1",
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "@reduxjs/toolkit": "^2.16.0",
     "@rnmapbox/maps": "^10.3.19",
     "@sentry/react-native": "~8.28.1",

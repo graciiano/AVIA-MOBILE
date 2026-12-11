@@ -32,4 +32,13 @@ export class HttpAuthRepository implements AuthRepository {
     );
     return toAuthResult(dto);
   }
+
+  async loginWithGoogle(input: { idToken: string; termsVersion?: string }): Promise<AuthResult> {
+    const dto = await this.http.post<AuthDto>(
+      '/auth/google',
+      { idToken: input.idToken, termsVersion: input.termsVersion, deviceId: await this.deviceId() },
+      { auth: false },
+    );
+    return toAuthResult(dto);
+  }
 }

@@ -22,6 +22,8 @@ export const CLIENT_ERROR_CODES = {
   notFound: 'NOT_FOUND',
   rateLimited: 'RATE_LIMITED',
   network: 'NETWORK',
+  /** Sem Google Sign-In neste app (Expo Go, simulador sem Play Services). */
+  googleUnavailable: 'GOOGLE_UNAVAILABLE',
   unexpected: 'UNEXPECTED',
 } as const;
 

@@ -38,6 +38,18 @@ export type AuthResult = { tokens: Tokens; user: User; newUser: boolean };
 export interface AuthRepository {
   requestEmailCode(email: string): Promise<EmailCodeSent>;
   verifyEmailCode(input: { email: string; code: string; signup?: SignupData }): Promise<AuthResult>;
+  /** `POST /auth/google`. Conta nova exige `termsVersion` (senão 422 SIGNUP_DATA_REQUIRED). */
+  loginWithGoogle(input: { idToken: string; termsVersion?: string }): Promise<AuthResult>;
+}
+
+/** Conta Google do aparelho (Credential Manager no Android, Google Sign-In no iOS). */
+export interface GoogleIdentity {
+  /**
+   * ID token para a API, ou `null` se a pessoa desistiu. `silent` reaproveita a conta já
+   * escolhida (ex.: depois de aceitar os termos), sem abrir o seletor de novo.
+   */
+  signIn(options?: { silent?: boolean }): Promise<string | null>;
+  signOut(): Promise<void>;
 }
 
 export type DevicePlatform = 'ANDROID' | 'IOS';
