@@ -10,7 +10,13 @@ import { useThemedStyles } from '@/presentation/theme';
 
 import { makeStyles } from './CourierScreens.styles';
 
-const HINTS: Record<DocumentType, string> = {
+/** O que a câmera fotografa: um documento do cadastro (G2) ou a prova de entrega (G10). */
+export type CameraSubject = DocumentType | 'PROOF';
+
+const LABELS: Record<CameraSubject, string> = { ...DOCUMENT_LABELS, PROOF: 'Prova de entrega' };
+
+const HINTS: Record<CameraSubject, string> = {
+  PROOF: 'Fotografe o pedido entregue na porta ou nas mãos de quem recebeu, sem mostrar rostos.',
   SELFIE: 'Enquadre o rosto no círculo, sem óculos escuros nem boné.',
   CNH: 'Coloque a CNH aberta dentro da moldura, com boa luz e sem reflexo.',
   CRLV: 'Coloque o documento do veículo dentro da moldura, inteiro e legível.',
@@ -25,7 +31,7 @@ export function DocumentCamera({
   onConfirm,
   onCancel,
 }: {
-  type: DocumentType;
+  type: CameraSubject;
   onConfirm: (photo: LocalPhoto) => void;
   onCancel: () => void;
 }) {
@@ -42,8 +48,12 @@ export function DocumentCamera({
     const blocked = !permission.canAskAgain;
     return (
       <PermissionPrimer
-        title="Câmera para os documentos"
-        reason="A AVIA usa a câmera só para fotografar a selfie e os documentos do seu cadastro. As fotos não vão para a sua galeria."
+        title={type === 'PROOF' ? 'Câmera para a prova de entrega' : 'Câmera para os documentos'}
+        reason={
+          type === 'PROOF'
+            ? 'A AVIA usa a câmera para a foto que prova a entrega. A foto não vai para a sua galeria.'
+            : 'A AVIA usa a câmera só para fotografar a selfie e os documentos do seu cadastro. As fotos não vão para a sua galeria.'
+        }
         allowLabel="Liberar câmera"
         blocked={blocked}
         onAllow={() => requestPermission()}
@@ -71,11 +81,13 @@ export function DocumentCamera({
           source={{ uri: photo.uri }}
           style={styles.preview}
           contentFit="contain"
-          accessibilityLabel={`Prévia: ${DOCUMENT_LABELS[type]}`}
+          accessibilityLabel={`Prévia: ${LABELS[type]}`}
         />
         <View style={styles.cameraActions}>
           <AppText variant="bodyMd" color="onSurfaceVariant">
-            A foto está nítida e o documento aparece inteiro?
+            {type === 'PROOF'
+              ? 'A foto está nítida e mostra o pedido entregue?'
+              : 'A foto está nítida e o documento aparece inteiro?'}
           </AppText>
           <Button title="Usar esta foto" onPress={() => onConfirm(photo)} />
           <Button title="Tirar de novo" variant="secondary" onPress={() => setPhoto(null)} />
@@ -93,10 +105,12 @@ export function DocumentCamera({
         onCameraReady={() => setReady(true)}
       />
       <View pointerEvents="none" style={styles.guideLayer}>
-        <View style={type === 'SELFIE' ? styles.guideFace : styles.guideCard} />
+        {type === 'PROOF' ? null : (
+          <View style={type === 'SELFIE' ? styles.guideFace : styles.guideCard} />
+        )}
       </View>
       <View style={styles.cameraActions}>
-        <AppText variant="titleMd">{DOCUMENT_LABELS[type]}</AppText>
+        <AppText variant="titleMd">{LABELS[type]}</AppText>
         <AppText variant="bodyMd" color="onSurfaceVariant">
           {HINTS[type]}
         </AppText>

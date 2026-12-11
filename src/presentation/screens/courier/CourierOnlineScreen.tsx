@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 
+import { loadDelivery, watchOffers } from '@/application/courier/deliverySlice';
 import {
   droppedNoticeSeen,
   goOffline,
@@ -11,6 +12,7 @@ import {
 import { modeCleared, signOut } from '@/application/session/sessionSlice';
 import {
   selectConnectivity,
+  selectDelivery,
   selectPresence,
   selectSession,
   useAppDispatch,
@@ -23,6 +25,7 @@ import { useThemedStyles } from '@/presentation/theme';
 
 import { PushPrimerCard } from '../push/PushPrimerCard';
 import { makeStyles } from './CourierScreens.styles';
+import { DeliveryScreen, FinishedCard, OfferScreen } from './DeliveryScreens';
 
 const TICK_MS = 30_000;
 
@@ -34,6 +37,7 @@ export function CourierOnlineScreen() {
   const dispatch = useAppDispatch();
   const styles = useThemedStyles(makeStyles);
   const presence = useAppSelector(selectPresence);
+  const delivery = useAppSelector(selectDelivery);
   const { reconnects } = useAppSelector(selectConnectivity);
   const { user } = useAppSelector(selectSession);
   const [now, setNow] = useState(() => Date.now());
@@ -41,7 +45,14 @@ export function CourierOnlineScreen() {
 
   useEffect(() => {
     dispatch(loadPresence());
+    dispatch(loadDelivery());
   }, [dispatch, reconnects]);
+
+  // Ofertas ao vivo só enquanto online (RN 10); com o app fechado, chegam por push.
+  useEffect(
+    () => (presence.online ? dispatch(watchOffers()) : undefined),
+    [dispatch, presence.online],
+  );
 
   useEffect(() => {
     if (!presence.online) return;
@@ -57,6 +68,14 @@ export function CourierOnlineScreen() {
     );
   }
 
+  if (delivery.current) {
+    return (
+      <Screen>
+        <DeliveryScreen delivery={delivery.current} />
+      </Screen>
+    );
+  }
+
   const seconds = onlineSecondsToday(presence.clock, now);
   const error = presence.error;
   const needsSettings =
@@ -65,7 +84,10 @@ export function CourierOnlineScreen() {
 
   return (
     <Screen>
+      {delivery.offer ? <OfferScreen offer={delivery.offer} /> : null}
       <ScrollView contentContainerStyle={styles.content}>
+        {delivery.finished ? <FinishedCard finished={delivery.finished} /> : null}
+        {delivery.error && !delivery.current ? <ErrorText text={delivery.error.message} /> : null}
         {presence.droppedOffline ? (
           <View style={styles.card} accessibilityRole="alert">
             <AppText variant="titleMd">Você ficou offline</AppText>

@@ -1,4 +1,5 @@
 import { DomainError } from '@/domain/errors/DomainError';
+import type { CurrentDelivery, Offer } from '@/domain/entities/Delivery';
 import type { Address, AddressDraft, City, GeocodedPlace } from '@/domain/entities/Address';
 import type { AppMode } from '@/domain/entities/AppMode';
 import type {
@@ -162,6 +163,12 @@ export function fakeDependencies(
     locationGrant?: LocationPermission;
     gpsOff?: boolean;
     online?: boolean;
+    /** Ofertas abertas para o entregador. */
+    offers?: Offer[];
+    /** Corrida em andamento. */
+    delivery?: CurrentDelivery | null;
+    /** Código certo da entrega (padrão 1234). */
+    deliveryCode?: string;
   } = {},
 ) {
   let tokens: Tokens | null = options.tokens ?? null;
@@ -195,6 +202,18 @@ export function fakeDependencies(
   let locationPermission: LocationPermission = options.locationPermission ?? 'denied';
   let tracking = false;
   let onlineClock: OnlineClock | null = null;
+  let offers: Offer[] = [...(options.offers ?? [])];
+  let delivery: CurrentDelivery | null = options.delivery ?? null;
+  const deliveryCode = options.deliveryCode ?? '1234';
+  const ongoing = () => {
+    if (!delivery) throw new DomainError('NOT_FOUND', 'Entrega não encontrada.');
+    return delivery;
+  };
+  const delivered = (): CurrentDelivery => {
+    const done = { ...ongoing(), status: 'DELIVERED' as const };
+    delivery = null;
+    return done;
+  };
   let courierDocuments: CourierDocument[] = [...(options.courierDocuments ?? [])];
   const editableCourier = () => {
     if (!courier) throw new DomainError('NOT_FOUND', 'Você ainda não tem cadastro de entregador.');
@@ -429,6 +448,66 @@ export function fakeDependencies(
         return presence;
       }),
     },
+    deliveries: {
+      offers: jest.fn(async () => offers),
+      accept: jest.fn(async (offerId: string) => {
+        const offer = offers.find((candidate) => candidate.offerId === offerId);
+        if (!offer) {
+          throw new DomainError('OFFER_NOT_AVAILABLE', 'A oferta não está mais disponível.');
+        }
+        offers = offers.filter((candidate) => candidate !== offer);
+        delivery = aDelivery({
+          id: offer.deliveryId,
+          orderCode: offer.orderCode,
+          storeName: offer.storeName,
+          fee: offer.fee,
+          collectOnDelivery: offer.collectOnDelivery,
+          paymentMethod: offer.paymentMethod,
+        });
+      }),
+      reject: jest.fn(async (offerId: string) => {
+        offers = offers.filter((candidate) => candidate.offerId !== offerId);
+      }),
+      current: jest.fn(async () => delivery),
+      arrive: jest.fn(async (_id: string) => {
+        delivery = { ...ongoing(), status: 'AT_STORE' };
+        return delivery;
+      }),
+      pickUp: jest.fn(async (_id: string) => {
+        delivery = { ...ongoing(), status: 'PICKED_UP' };
+        return delivery;
+      }),
+      complete: jest.fn(async (_id: string, code: string, documentChecked: boolean) => {
+        const current = ongoing();
+        if (current.documentCheck && !documentChecked) {
+          throw new DomainError('DOCUMENT_CHECK_REQUIRED', 'Confira o documento de quem recebe.');
+        }
+        if (current.codeAttemptsLeft === 0) {
+          throw new DomainError('DELIVERY_CODE_LOCKED', 'Finalize com foto e localização.');
+        }
+        if (code !== deliveryCode) {
+          delivery = { ...current, codeAttemptsLeft: current.codeAttemptsLeft - 1 };
+          throw new DomainError('INVALID_DELIVERY_CODE', 'Código incorreto.');
+        }
+        return delivered();
+      }),
+      completeWithProof: jest.fn(
+        async (
+          _id: string,
+          _photo: { uri: string },
+          _position: { latitude: number; longitude: number },
+          _documentChecked: boolean,
+        ) => delivered(),
+      ),
+      reportIssue: jest.fn(async (_id: string, reason: string) => {
+        delivery = { ...ongoing(), issueReason: reason };
+        return delivery;
+      }),
+      returnToStore: jest.fn(async (_id: string, _reason: string) => {
+        ongoing();
+        delivery = null;
+      }),
+    },
     addresses: {
       list: jest.fn(async () => addresses),
       create: jest.fn(async (draft: AddressDraft, makeDefault: boolean) => {
@@ -629,6 +708,10 @@ export function fakeDependencies(
     setOrderStatus: (orderId: string, status: PlacedOrder['status']) => {
       orders.set(orderId, { ...orders.get(orderId)!, status });
     },
+    /** Uma oferta nova chegou na API (o tempo real avisa à parte). */
+    addOffer: (offer: Offer) => {
+      offers = [...offers, offer];
+    },
     /** A API marcou offline por falta de posição (app fechado). */
     dropPresence: () => {
       presence = { ...presence, online: false };
@@ -650,6 +733,51 @@ export function fakeDependencies(
     emitOpened: (data: PushData) => openedListeners.forEach((listener) => listener(data)),
   };
 }
+
+export const anOffer = (over: Partial<Offer> = {}): Offer => ({
+  offerId: 'of1',
+  deliveryId: 'd1',
+  orderCode: 'AV-1001',
+  storeName: 'Lanchonete do Zé',
+  storeLatitude: -20.14,
+  storeLongitude: -44.88,
+  district: 'Centro',
+  distanceKm: 2.4,
+  fee: 7.5,
+  onlinePayment: false,
+  paymentMethod: 'CASH',
+  collectOnDelivery: 32,
+  expiresAt: new Date(Date.now() + 45_000).toISOString(),
+  ...over,
+});
+
+export const aDelivery = (over: Partial<CurrentDelivery> = {}): CurrentDelivery => ({
+  id: 'd1',
+  orderId: 'o1',
+  orderCode: 'AV-1001',
+  status: 'ASSIGNED',
+  storeName: 'Lanchonete do Zé',
+  storeLatitude: -20.14,
+  storeLongitude: -44.88,
+  district: 'Bairro Novo',
+  latitude: -20.15,
+  longitude: -44.89,
+  street: 'Rua A',
+  number: '1',
+  complement: 'Apto 2',
+  reference: 'Portão azul',
+  fee: 7.5,
+  collectOnDelivery: 32,
+  changeFor: 50,
+  paymentMethod: 'CASH',
+  documentCheck: false,
+  issueReason: null,
+  codeAttemptsLeft: 5,
+  items: [{ quantity: 1, name: 'X-Burguer' }],
+  customerName: 'Ana',
+  customerPhone: '(31) •••••-1234',
+  ...over,
+});
 
 export const aPlace = (over: Partial<GeocodedPlace> = {}): GeocodedPlace => ({
   street: 'Rua das Flores',

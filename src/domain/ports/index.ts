@@ -1,4 +1,5 @@
 import type { CheckoutPreview, CheckoutRequest, PixCharge, PlacedOrder } from '../entities/Order';
+import type { CurrentDelivery, Offer } from '../entities/Delivery';
 import type { ChatMessage, ChatPeer, ChatThread, OrderDetail } from '../entities/Tracking';
 import type {
   IncidentType,
@@ -239,6 +240,29 @@ export interface PresenceRepository {
   /** Só entregador aprovado (422 `COURIER_NOT_APPROVED`). Já vai com a posição atual. */
   goOnline(position: GeoPosition): Promise<Presence>;
   goOffline(): Promise<Presence>;
+}
+
+/** Ofertas e corrida do entregador (`/couriers/me/offers` e `/deliveries`, RN 10, RN 6.5). */
+export interface DeliveryRepository {
+  offers(): Promise<Offer[]>;
+  /** 409 `OFFER_NOT_AVAILABLE` se expirou ou outro pegou. */
+  accept(offerId: string): Promise<void>;
+  reject(offerId: string): Promise<void>;
+  /** `null` quando não há corrida em andamento. */
+  current(): Promise<CurrentDelivery | null>;
+  arrive(deliveryId: string): Promise<CurrentDelivery>;
+  pickUp(deliveryId: string): Promise<CurrentDelivery>;
+  /** 422 `INVALID_DELIVERY_CODE`, `DELIVERY_CODE_LOCKED` ou `DOCUMENT_CHECK_REQUIRED`. */
+  complete(deliveryId: string, code: string, documentChecked: boolean): Promise<CurrentDelivery>;
+  /** Plano B: foto + posição; fica sujeito a revisão. */
+  completeWithProof(
+    deliveryId: string,
+    photo: LocalPhoto,
+    position: GeoPosition,
+    documentChecked: boolean,
+  ): Promise<CurrentDelivery>;
+  reportIssue(deliveryId: string, reason: string): Promise<CurrentDelivery>;
+  returnToStore(deliveryId: string, reason: string): Promise<void>;
 }
 
 /** Fotos tiradas pelo app no cache dele (nunca na galeria, RN 15). */

@@ -51,4 +51,13 @@ export const makeStyles = (theme: Theme) =>
     },
     cameraActions: { gap: theme.spacing.sm },
     map: { height: 260, borderRadius: theme.radius.lg, overflow: 'hidden' },
+    offer: {
+      flex: 1,
+      gap: theme.spacing.lg,
+      padding: theme.spacing.lg,
+      justifyContent: 'center',
+      backgroundColor: theme.colors.surface,
+    },
+    row: { flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.md },
+    countdown: { alignSelf: 'center' },
   });
