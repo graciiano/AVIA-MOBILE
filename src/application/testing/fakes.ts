@@ -1,6 +1,7 @@
 import { DomainError } from '@/domain/errors/DomainError';
 import type { CurrentDelivery, Offer } from '@/domain/entities/Delivery';
 import type { LedgerEntry, Statement } from '@/domain/entities/Earnings';
+import type { Membership, StaffOrder } from '@/domain/entities/StaffOrder';
 import type { Address, AddressDraft, City, GeocodedPlace } from '@/domain/entities/Address';
 import type { AppMode } from '@/domain/entities/AppMode';
 import type {
@@ -170,6 +171,11 @@ export function fakeDependencies(
     delivery?: CurrentDelivery | null;
     /** Código certo da entrega (padrão 1234). */
     deliveryCode?: string;
+    /** Lojas que o usuário opera e os pedidos ativos de cada uma. */
+    memberships?: Membership[];
+    storeOrders?: StaffOrder[];
+    /** Erro da próxima ação na fila (ex.: o pedido já foi cancelado). */
+    storeOrderError?: { code: string; message: string };
     /** Extrato do entregador (mais recentes primeiro). */
     statement?: { balance: number; entries: LedgerEntry[] };
   } = {},
@@ -216,6 +222,20 @@ export function fakeDependencies(
     const done = { ...ongoing(), status: 'DELIVERED' as const };
     delivery = null;
     return done;
+  };
+  let staffOrders: StaffOrder[] = [...(options.storeOrders ?? [])];
+  let alertPlaying = false;
+  const moveOrder = (orderId: string, status: StaffOrder['status']): StaffOrder => {
+    if (options.storeOrderError) {
+      throw new DomainError(options.storeOrderError.code, options.storeOrderError.message);
+    }
+    const order = staffOrders.find((candidate) => candidate.id === orderId);
+    if (!order) throw new DomainError('NOT_FOUND', 'Pedido não encontrado.');
+    const moved = { ...order, status };
+    staffOrders = ['DELIVERED', 'CANCELED'].includes(status)
+      ? staffOrders.filter((candidate) => candidate.id !== orderId)
+      : staffOrders.map((candidate) => (candidate.id === orderId ? moved : candidate));
+    return moved;
   };
   let courierDocuments: CourierDocument[] = [...(options.courierDocuments ?? [])];
   const editableCourier = () => {
@@ -449,6 +469,32 @@ export function fakeDependencies(
       goOffline: jest.fn(async () => {
         presence = { ...presence, online: false };
         return presence;
+      }),
+    },
+    storeOrders: {
+      memberships: jest.fn(async () => options.memberships ?? []),
+      active: jest.fn(async (_storeId: string) => staffOrders),
+      accept: jest.fn(async (_storeId: string, orderId: string) => moveOrder(orderId, 'PREPARING')),
+      reject: jest.fn(async (_storeId: string, orderId: string, _reason: string) =>
+        moveOrder(orderId, 'CANCELED'),
+      ),
+      ready: jest.fn(async (_storeId: string, orderId: string) => {
+        const order = staffOrders.find((candidate) => candidate.id === orderId);
+        return moveOrder(
+          orderId,
+          order?.type === 'PICKUP' ? 'AWAITING_PICKUP' : 'AWAITING_COURIER',
+        );
+      }),
+      handOver: jest.fn(async (_storeId: string, orderId: string) =>
+        moveOrder(orderId, 'DELIVERED'),
+      ),
+    },
+    alert: {
+      start: jest.fn(async () => {
+        alertPlaying = true;
+      }),
+      stop: jest.fn(async () => {
+        alertPlaying = false;
       }),
     },
     earnings: {
@@ -721,6 +767,11 @@ export function fakeDependencies(
     setOrderStatus: (orderId: string, status: PlacedOrder['status']) => {
       orders.set(orderId, { ...orders.get(orderId)!, status });
     },
+    /** Pedido novo ou mudança feita por outro aparelho (o tempo real avisa à parte). */
+    setStoreOrders: (orders: StaffOrder[]) => {
+      staffOrders = orders;
+    },
+    alertPlaying: () => alertPlaying,
     /** Uma oferta nova chegou na API (o tempo real avisa à parte). */
     addOffer: (offer: Offer) => {
       offers = [...offers, offer];
@@ -789,6 +840,50 @@ export const aDelivery = (over: Partial<CurrentDelivery> = {}): CurrentDelivery 
   items: [{ quantity: 1, name: 'X-Burguer' }],
   customerName: 'Ana',
   customerPhone: '(31) •••••-1234',
+  ...over,
+});
+
+export const aMembership = (over: Partial<Membership> = {}): Membership => ({
+  storeId: 's1',
+  tradeName: 'Lanchonete do Zé',
+  status: 'APPROVED',
+  role: 'OWNER',
+  permissions: [],
+  ...over,
+});
+
+export const aStaffOrder = (over: Partial<StaffOrder> = {}): StaffOrder => ({
+  id: 'o1',
+  code: 'AV-1001',
+  type: 'DELIVERY',
+  status: 'AWAITING_ACCEPTANCE',
+  items: [
+    {
+      name: 'X-Burguer',
+      quantity: 2,
+      total: 50,
+      notes: 'Sem cebola',
+      options: [{ groupName: 'Adicionais', name: 'Bacon', quantity: 1 }],
+    },
+  ],
+  subtotal: 50,
+  deliveryFee: 7,
+  total: 57,
+  paymentMethod: 'CASH',
+  changeFor: 100,
+  notes: 'Tocar o interfone',
+  customerName: 'Ana',
+  customerPhone: '(31) •••••-1234',
+  deliveryAddress: {
+    street: 'Rua A',
+    number: '1',
+    complement: null,
+    district: 'Centro',
+    reference: null,
+  },
+  placedAt: new Date(Date.now() - 60_000).toISOString(),
+  acceptedAt: null,
+  readyAt: null,
   ...over,
 });
 

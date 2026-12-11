@@ -8,6 +8,8 @@ import type {
   PresenceRepository,
   DeliveryRepository,
   EarningsRepository,
+  StoreOrderRepository,
+  AlertSound,
   ChatRepository,
   CityRepository,
   CurrentPosition,
@@ -53,6 +55,8 @@ export type Dependencies = {
   presence: PresenceRepository;
   deliveries: DeliveryRepository;
   earnings: EarningsRepository;
+  storeOrders: StoreOrderRepository;
+  alert: AlertSound;
   /** Chave aleatória (idempotência do checkout). */
   newKey: () => string;
 };

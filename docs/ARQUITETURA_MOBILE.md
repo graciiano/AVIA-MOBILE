@@ -366,6 +366,32 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - **Saldo**: positivo é "A receber"; negativo é "A repassar à AVIA" (dinheiro recebido acima do que há a receber). O repasse sai no fechamento semanal.
 - **Pendente**: data do próximo repasse (a API ainda não expõe o ciclo).
 
+## Telas da loja
+
+### Fila de pedidos e alerta (Telas 12/13, RN 2.3, RN 6.2, RN 6.4, RN 13, RN 15)
+
+- **Rota**: `loja` (`StoreQueueScreen`), no lugar do início provisório. Estado em `application/storeStaff/storeOrdersSlice.ts`.
+- **Seletor de loja**: `GET /store/memberships`. Com uma loja, entra direto; com mais de uma, pergunta, e há "Trocar loja".
+- **H1 · Fila**: `GET /store/stores/{id}/orders` (só os ativos), em abas com contagem.
+  - Abas: Novos (`AWAITING_ACCEPTANCE`), Em preparo, Prontos (`READY`, `AWAITING_PICKUP`, `AWAITING_COURIER`, `COURIER_TO_STORE`) e Em entrega.
+  - Pedido novo mostra "Aceite em m:ss", contados 5 min a partir do `placedAt`.
+- **Tempo real**: `/topic/store/{id}/orders`. Cada mudança recarrega a fila pela API.
+  - Pedido novo cancelado por outra pessoa (sem aceite em 5 min, ou pelo cliente) sai com aviso, menos quando foi este aparelho que recusou.
+  - O pedido de cancelamento do cliente também avisa; a decisão é no painel.
+- **H2 · Alerta** (RN 13): o port `AlertSound` (`infra/sound/ExpoAlertSound.ts`, `expo-audio`) toca `assets/sounds/new-order.wav` em loop, mesmo no silencioso, e vibra em loop.
+  - Toca enquanto houver pedido em `AWAITING_ACCEPTANCE` e para ao aceitar, recusar, cancelar ou sair da tela.
+  - O toque foi gerado para o projeto: dois tons e uma pausa.
+  - Com o app fechado, quem avisa é o push `type: NEW_ORDER`, de prioridade alta, enviado ao dono e aos atendentes. Tocar abre `/loja`.
+- **H3 · Detalhe** (modal): itens com complementos e observação, observação do pedido, primeiro nome e telefone mascarado (RN 15), endereço, pagamento e troco.
+- **H4 · Recusar**: o motivo é obrigatório, escolhido entre os sugeridos ou digitado em "Outro" (RN 6.4).
+- **H5**: "Pedido pronto" (`/ready`). Na retirada, depois vem "Cliente retirou" (`/hand-over`). Na entrega, quem confirma a retirada é o entregador.
+- **Ações otimistas**: aceitar, recusar, pronto e retirou mudam a fila na hora. Se a API recusar, o pedido volta como estava e o erro aparece.
+- **Permissões**: aceitar, recusar e pronto valem para dono e atendente. As permissões da API (preços, banco, plano, relatórios, atendentes) não tocam nessas telas.
+- **Pendente**:
+  - Chat do pedido com o cliente.
+  - Decidir o pedido de cancelamento do cliente no app (hoje só no painel).
+  - Teste em aparelho: alerta em menos de 2 s e som com a tela bloqueada.
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.
