@@ -4,27 +4,82 @@ import type { ExpoConfig } from 'expo/config';
  * Identidade do app (card [MOB] Infra 2/8). Ícone e splash saem do Design System via
  * `npm run brand`; nunca edite `android/` ou `ios/` à mão.
  *
+ * Variante por `APP_ENV` (card [MOB] Infra 3/8): local ("AVIA Dev"),
+ * staging ("AVIA Beta") e production ("AVIA"), com bundle ids próprios.
+ *
  * `EAS_PROJECT_ID`: id público do projeto no EAS, criado por `eas init` com a conta da AVIA.
  * Enquanto não existir, o app roda no Expo Go e em builds locais normalmente.
  */
+
+/**
+ * Variante do app por ambiente. Os perfis do `eas.json` definem `APP_ENV`, e as variáveis do
+ * EAS (`eas env`) definem `EXPO_PUBLIC_API_URL` em cada ambiente. Nenhum segredo passa por aqui
+ * (RN 15). Fica neste arquivo porque o Expo não resolve imports TypeScript do app.config.
+ */
+export const APP_ENVS = ['local', 'staging', 'production'] as const;
+export type AppEnv = (typeof APP_ENVS)[number];
+
+export type AppVariant = {
+  appEnv: AppEnv;
+  /** Nome no celular: os três apps convivem lado a lado. */
+  name: string;
+  /** `ios.bundleIdentifier` e `android.package`. */
+  bundleId: string;
+  /** Esquema de deep link, diferente por variante para não abrir o app errado. */
+  scheme: string;
+  apiUrl: string;
+};
+
+const BASE_ID = 'br.com.avia.app';
+
+const VARIANTS: Record<AppEnv, Omit<AppVariant, 'appEnv' | 'apiUrl'>> = {
+  local: { name: 'AVIA Dev', bundleId: `${BASE_ID}.dev`, scheme: 'avia-dev' },
+  staging: { name: 'AVIA Beta', bundleId: `${BASE_ID}.preview`, scheme: 'avia-beta' },
+  production: { name: 'AVIA', bundleId: BASE_ID, scheme: 'avia' },
+};
+
+const isAppEnv = (value: string): value is AppEnv =>
+  (APP_ENVS as readonly string[]).includes(value);
+
+export function resolveAppVariant(env: Record<string, string | undefined>): AppVariant {
+  const appEnv = env.APP_ENV?.trim() || 'local';
+  if (!isAppEnv(appEnv)) {
+    throw new Error(`APP_ENV inválido: "${appEnv}". Use ${APP_ENVS.join(', ')}.`);
+  }
+
+  const apiUrl = (env.EXPO_PUBLIC_API_URL?.trim() || '').replace(/\/$/, '');
+  if (appEnv === 'local') {
+    return { appEnv, ...VARIANTS.local, apiUrl: apiUrl || 'http://localhost:8080' };
+  }
+  // Staging e produção: endereço obrigatório e só HTTPS (RN 15).
+  if (!apiUrl) {
+    throw new Error(`EXPO_PUBLIC_API_URL é obrigatória em ${appEnv} (defina com "eas env").`);
+  }
+  if (!apiUrl.startsWith('https://')) {
+    throw new Error(`EXPO_PUBLIC_API_URL em ${appEnv} precisa ser HTTPS.`);
+  }
+  return { appEnv, ...VARIANTS[appEnv], apiUrl };
+}
+
 const INK = '#121417';
 const PAPER = '#F8F9FA';
 const projectId = process.env.EAS_PROJECT_ID;
+const variant = resolveAppVariant(process.env);
 
 const config: ExpoConfig = {
-  name: 'AVIA',
+  name: variant.name,
   slug: 'avia',
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
-  scheme: 'avia',
+  scheme: variant.scheme,
   userInterfaceStyle: 'automatic',
   ios: {
-    bundleIdentifier: 'br.com.avia.app',
+    bundleIdentifier: variant.bundleId,
     supportsTablet: false,
   },
   android: {
-    package: 'br.com.avia.app',
+    package: variant.bundleId,
     adaptiveIcon: {
       backgroundColor: INK,
       foregroundImage: './assets/images/android-icon-foreground.png',
@@ -56,7 +111,10 @@ const config: ExpoConfig = {
     typedRoutes: true,
     reactCompiler: true,
   },
-  ...(projectId ? { extra: { eas: { projectId } } } : {}),
+  extra: {
+    appEnv: variant.appEnv,
+    ...(projectId ? { eas: { projectId } } : {}),
+  },
 };
 
 export default config;
