@@ -6,6 +6,7 @@ import type {
   CourierRepository,
   PhotoCache,
   PresenceRepository,
+  DeliveryRepository,
   ChatRepository,
   CityRepository,
   CurrentPosition,
@@ -49,6 +50,7 @@ export type Dependencies = {
   couriers: CourierRepository;
   photos: PhotoCache;
   presence: PresenceRepository;
+  deliveries: DeliveryRepository;
   /** Chave aleatória (idempotência do checkout). */
   newKey: () => string;
 };

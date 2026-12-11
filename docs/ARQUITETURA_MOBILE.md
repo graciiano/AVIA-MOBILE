@@ -331,6 +331,30 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - **Sair**: `signOut` com a localização ligada chama `POST /offline` e para a tarefa antes de apagar o token.
 - **Teste manual pendente**: a posição chegando à API com a tela do Android desligada por 5 min. Precisa de development build e emulador com rota simulada.
 
+### Oferta, corrida e confirmação da entrega (Telas 10/13, RN 10, RN 6.2, RN 6.5, RN 4.4, RN 15)
+
+- **Estado**: `application/courier/deliverySlice.ts` guarda a oferta aberta, a corrida em andamento (`GET /couriers/me/deliveries/current`) e o fechamento da última. O `CourierOnlineScreen` troca o início pela corrida quando há uma.
+- **Ofertas ao vivo**: `watchOffers` assina `/user/queue/offers` enquanto o entregador está online.
+  - `OFFER` abre a oferta; `OFFER_CLOSED` a tira da tela.
+  - Com o app fechado, chega o push `type: OFFER` (prioridade alta) e o app abre em `/entregador`. Lá, `loadDelivery` busca as ofertas abertas.
+- **G7 · Oferta**: modal em tela cheia que vibra ao abrir. Mostra loja, bairro, distância, valor, forma de pagamento e quanto cobrar.
+  - Contador de 45 s calculado a partir do `expiresAt`; ao zerar, a oferta some.
+  - "Aceitar" com 409 `OFFER_NOT_AVAILABLE` avisa que outro pegou; "Recusar" passa a vez.
+- **G8 · Retirar**:
+  - "Abrir rota" abre o app de mapas com o destino.
+  - "Cheguei na loja" (`/arrived`).
+  - Conferência dos itens (obrigatória) e "Retirei o pedido" (`/picked-up`).
+- **G9 · Entregar**: primeiro nome do cliente, endereço com complemento e referência, e telefone mascarado `(31) •••••-1234` (RN 15).
+  - No pagamento na entrega, aparecem o valor a cobrar e o troco.
+- **G10 · Confirmar**: código de 4 dígitos (`/complete`).
+  - Depois de 3 códigos errados (ou do bloqueio da API), aparece "Entregar com foto e localização": câmera com prova, `POST /complete-with-proof` com a posição atual, e a foto sai do cache.
+  - Pedido com item +18 exige marcar que o documento foi conferido (RN 4.4).
+- **G11 · Problema**: motivo (cliente ausente, endereço não encontrado, recusou) em `/issue`.
+  - Depois disso, dá para confirmar a entrega ou "Devolver à loja" (`/return`).
+- **Pendente**:
+  - Chat com o cliente e ligação pela central (não há central telefônica).
+  - Som próprio da oferta com o app aberto (hoje só vibra; o push toca o som do canal).
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.

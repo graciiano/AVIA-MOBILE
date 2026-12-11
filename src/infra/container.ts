@@ -14,6 +14,7 @@ import { MapboxGeocoder } from './maps/MapboxGeocoder';
 import { NetInfoConnectivity } from './network/NetInfoConnectivity';
 import { HttpCourierRepository } from './repositories/HttpCourierRepository';
 import { HttpPresenceRepository } from './repositories/HttpPresenceRepository';
+import { HttpDeliveryRepository } from './repositories/HttpDeliveryRepository';
 import { FilePhotoCache } from './storage/FilePhotoCache';
 import { ExpoPushMessaging } from './push/ExpoPushMessaging';
 import { HttpAddressRepository } from './repositories/HttpAddressRepository';
@@ -61,6 +62,7 @@ export function createAppStore() {
     couriers: new HttpCourierRepository(http),
     photos: new FilePhotoCache(),
     presence: new HttpPresenceRepository(http),
+    deliveries: new HttpDeliveryRepository(http),
     connectivity: new NetInfoConnectivity(),
     newKey: () => Crypto.randomUUID(),
   });
