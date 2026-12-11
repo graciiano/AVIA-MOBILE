@@ -294,6 +294,21 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - **Carregando (F6)**: `Skeleton` e `ListSkeleton` nas listas de lojas e de pedidos. Eles pulsam e param com "reduzir movimento".
 - **Nativo**: o NetInfo é um módulo nativo, então precisa de um novo build do dev client.
 
+## Telas do entregador
+
+### Cadastro, documentos e aprovação (Telas 8/13, RN 2.4 e RN 15)
+
+- **Entrada**: no perfil do cliente, "Quero entregar com a AVIA" abre `entregador-cadastro` (`CourierSignupScreen`). `POST /couriers/me` cria o cadastro `PENDING` e dá o papel COURIER à conta. O app relê a conta (`reloadUser`) e escolhe o modo entregador. `/couriers/**` só exige login: quem ainda é só cliente pode se cadastrar.
+- **G1 · Dados** (`CourierForm`): cidade (de `GET /public/cities`), CPF, veículo, placa e CNH (só moto e carro) e chave Pix. A validação no aparelho é igual à da API: CPF com dígitos verificadores, placa ABC1234 ou ABC1D23, CNH com 11 dígitos. Tudo vai sem máscara. No cadastro reprovado, o mesmo formulário corrige os dados por `PUT`, sem o CPF, que só muda pelo suporte.
+- **Rota do modo** (`CourierHomeScreen` em `entregador.tsx`): `courierStep` escolhe a tela pelo status. `PENDING` mostra os documentos (G2), `IN_REVIEW` a análise (G3, com "Atualizar"), `REJECTED` o motivo e "Corrigir dados" e "Reenviar" (G4), `SUSPENDED` o aviso, e `APPROVED` o início do entregador (Telas 9/13; por enquanto, o `ModeHomeScreen`). O cadastro recarrega quando a internet volta.
+- **G2 · Documentos**: selfie, e para moto ou carro também CNH e CRLV (`requiredDocuments`).
+  - `DocumentCamera` usa o `expo-camera`, com guia de enquadramento (oval para a selfie com a câmera frontal, moldura para o documento), prévia, "Tirar de novo" e "Usar esta foto".
+  - Sem permissão, entra o `PermissionPrimer`; se a permissão foi negada de vez, ele leva aos Ajustes.
+  - O envio é multipart (`type`, `file`). Ao trocar a foto de um documento, o anterior é apagado na API.
+  - "Enviar para análise" só libera quando nada falta.
+- **RN 15**: a foto fica no cache do app (`takePictureAsync`), nunca na galeria. Depois do envio, a porta `PhotoCache` (`FilePhotoCache`, `expo-file-system`) apaga o arquivo.
+- **Limites**: o upload mostra "Enviando…", sem porcentagem, porque o `fetch` não informa o progresso. A data de nascimento (18+) do Figma não existe na API (`CourierRequest`) e fica para uma mudança no back.
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.

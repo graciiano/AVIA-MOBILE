@@ -3,6 +3,8 @@ import type {
   AuthRepository,
   CartStorage,
   Connectivity,
+  CourierRepository,
+  PhotoCache,
   ChatRepository,
   CityRepository,
   CurrentPosition,
@@ -43,6 +45,8 @@ export type Dependencies = {
   reviews: ReviewRepository;
   support: SupportRepository;
   connectivity: Connectivity;
+  couriers: CourierRepository;
+  photos: PhotoCache;
   /** Chave aleatória (idempotência do checkout). */
   newKey: () => string;
 };

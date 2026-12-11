@@ -1,5 +1,1 @@
-import { ModeHomeScreen } from '@/presentation/screens/ModeHomeScreen';
-
-export default function EntregadorHome() {
-  return <ModeHomeScreen mode="entregador" />;
-}
+export { CourierHomeScreen as default } from '@/presentation/screens/courier/CourierHomeScreen';
