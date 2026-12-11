@@ -6,6 +6,7 @@ import { CLIENT_ERROR_CODES, isDomainError } from '@/domain/errors/DomainError';
 import type { Tokens } from '@/domain/ports';
 
 import type { Dependencies } from '../dependencies';
+import { toErrorState, type ErrorState } from '../errors';
 import { unregisterPush } from '../push/pushSlice';
 
 /**
@@ -61,6 +62,18 @@ export const chooseMode = createAsyncThunk<AppMode, AppMode, ThunkConfig>(
   async (mode, { extra }) => {
     await extra.preferences.setLastMode(mode);
     return mode;
+  },
+);
+
+/** Telefone de contato antes do primeiro pedido (RN 2.0). */
+export const savePhone = createAsyncThunk<User, string, ThunkConfig & { rejectValue: ErrorState }>(
+  'session/savePhone',
+  async (phone, { extra, rejectWithValue }) => {
+    try {
+      return await extra.session.updatePhone(phone);
+    } catch (error) {
+      return rejectWithValue(toErrorState(error));
+    }
   },
 );
 
@@ -123,6 +136,9 @@ const sessionSlice = createSlice({
       )
       .addCase(chooseMode.fulfilled, (state, { payload }) => {
         if (state.user && availableModes(state.user.roles).includes(payload)) state.mode = payload;
+      })
+      .addCase(savePhone.fulfilled, (state, { payload }) => {
+        state.user = payload;
       })
       .addCase(signOut.fulfilled, ended)
       .addCase(signOut.rejected, ended);

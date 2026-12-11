@@ -26,6 +26,10 @@ export class HttpSessionRepository implements SessionRepository {
     return toUser(await this.http.get<MeDto>('/me'));
   }
 
+  async updatePhone(phone: string): Promise<User> {
+    return toUser(await this.http.put<MeDto>('/me/phone', { phone }));
+  }
+
   async logout(): Promise<void> {
     const stored = await this.tokens.load();
     if (!stored) return;

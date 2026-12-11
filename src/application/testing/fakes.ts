@@ -1,7 +1,14 @@
+import { DomainError } from '@/domain/errors/DomainError';
 import type { Address, AddressDraft, City, GeocodedPlace } from '@/domain/entities/Address';
 import type { AppMode } from '@/domain/entities/AppMode';
 import type { Cart } from '@/domain/entities/Cart';
 import type { Menu, MenuProduct } from '@/domain/entities/Menu';
+import type {
+  CheckoutPreview,
+  CheckoutRequest,
+  PixCharge,
+  PlacedOrder,
+} from '@/domain/entities/Order';
 import type { StoreCard, StoreDetail, StoreFilter } from '@/domain/entities/Store';
 import type { Role, User } from '@/domain/entities/User';
 import type { AuthResult, PushData, PushPermission, Tokens } from '@/domain/ports';
@@ -33,6 +40,9 @@ export function fakeDependencies(
     stores?: StoreCard[];
     menu?: Menu;
     savedCart?: Cart | null;
+    /** Erro da prévia/checkout por código (ex.: COUPON_NOT_FOUND quando há cupom). */
+    checkoutError?: (request: CheckoutRequest) => { code: string; message: string } | null;
+    pixExpiresAt?: string;
     pushPermission?: PushPermission;
     allowPush?: boolean;
     initialOpened?: PushData | null;
@@ -44,6 +54,29 @@ export function fakeDependencies(
   let addresses: Address[] = options.addresses ?? [];
   let nextId = 1;
   let savedCart: Cart | null = options.savedCart ?? null;
+  let user: User = options.user ?? aUser();
+  let keys = 0;
+  const placed = new Map<string, PlacedOrder>();
+  const orders = new Map<string, PlacedOrder>();
+  const priceOf = (request: CheckoutRequest): CheckoutPreview => {
+    const sub = request.items.reduce((sum, item) => sum + item.quantity * 40, 0);
+    const deliveryFee = request.type === 'DELIVERY' ? 5 : 0;
+    const discount = request.couponCode ? 10 : 0;
+    return {
+      subtotal: sub,
+      discount,
+      deliveryFee,
+      serviceFee: 0,
+      tip: request.tip,
+      total: sub - discount + deliveryFee + request.tip,
+      estimatedMinMinutes: 25,
+      estimatedMaxMinutes: 35,
+    };
+  };
+  const fail = (request: CheckoutRequest) => {
+    const error = options.checkoutError?.(request);
+    if (error) throw new DomainError(error.code, error.message);
+  };
   let permission: PushPermission = options.pushPermission ?? 'undetermined';
   const tokenListeners = new Set<(token: string) => void>();
   const openedListeners = new Set<(data: PushData) => void>();
@@ -72,7 +105,11 @@ export function fakeDependencies(
       signOut: jest.fn(async () => undefined),
     },
     session: {
-      me: jest.fn(async () => options.user ?? aUser()),
+      me: jest.fn(async () => user),
+      updatePhone: jest.fn(async (phone: string) => {
+        user = { ...user, phone, canPlaceOrders: true };
+        return user;
+      }),
       logout: jest.fn(async () => undefined),
     },
     tokens: {
@@ -185,6 +222,43 @@ export function fakeDependencies(
       })),
       menu: jest.fn(async (storeId: string): Promise<Menu> => options.menu ?? aMenu(storeId)),
     },
+    orders: {
+      preview: jest.fn(async (request: CheckoutRequest) => {
+        fail(request);
+        return priceOf(request);
+      }),
+      place: jest.fn(async (request: CheckoutRequest, key: string) => {
+        fail(request);
+        const existing = placed.get(key);
+        if (existing) return existing;
+        const id = `o${placed.size + 1}`;
+        const order: PlacedOrder = {
+          id,
+          code: `AV-0000${placed.size + 1}`,
+          status: request.paymentMethod === 'PIX' ? 'CREATED' : 'AWAITING_ACCEPTANCE',
+          storeName: 'Pizzaria da Praça',
+          type: request.type,
+          total: priceOf(request).total,
+          paymentMethod: request.paymentMethod,
+          estimatedMinMinutes: 25,
+          estimatedMaxMinutes: 35,
+        };
+        placed.set(key, order);
+        orders.set(id, order);
+        return order;
+      }),
+      get: jest.fn(async (orderId: string) => orders.get(orderId)!),
+      pix: jest.fn(async (orderId: string): Promise<PixCharge> => ({
+        copyPaste: `AVIA-DEV-PIX|${orderId}`,
+        expiresAt: options.pixExpiresAt ?? new Date(Date.now() + 15 * 60_000).toISOString(),
+      })),
+      confirmPayment: jest.fn(async (orderId: string) => {
+        const order = { ...orders.get(orderId)!, status: 'AWAITING_ACCEPTANCE' as const };
+        orders.set(orderId, order);
+        return order;
+      }),
+    },
+    newKey: jest.fn(() => `k${++keys}`),
     cartStorage: {
       load: jest.fn(async (): Promise<Cart | null> => savedCart),
       save: jest.fn(async (cart: Cart | null) => {
@@ -198,7 +272,11 @@ export function fakeDependencies(
   } satisfies Dependencies;
   return {
     ...deps,
-    current: () => ({ tokens, lastMode, pushToken, addresses, savedCart }),
+    current: () => ({ tokens, lastMode, pushToken, addresses, savedCart, user, orders }),
+    /** Muda o status de um pedido como se a API tivesse mudado (Pix pago, expirado). */
+    setOrderStatus: (orderId: string, status: PlacedOrder['status']) => {
+      orders.set(orderId, { ...orders.get(orderId)!, status });
+    },
     emitToken: (token: string) => tokenListeners.forEach((listener) => listener(token)),
     emitOpened: (data: PushData) => openedListeners.forEach((listener) => listener(data)),
   };

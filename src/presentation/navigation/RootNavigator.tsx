@@ -80,6 +80,7 @@ export function RootNavigator() {
           <Stack.Screen name="lojas/[id]/produto/[productId]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="sacola" options={{ headerShown: true, title: 'Sacola' }} />
           <Stack.Screen name="checkout" options={{ headerShown: true, title: 'Pagamento' }} />
+          <Stack.Screen name="pix/[id]" options={{ headerShown: true, title: 'Pagar com Pix' }} />
         </Stack.Protected>
         <Stack.Protected guard={guard.inMode}>
           <Stack.Screen name="pedido/[id]" options={{ headerShown: true, title: 'Pedido' }} />

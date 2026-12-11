@@ -11,8 +11,11 @@ import { ThemeProvider } from '../theme';
 export async function renderWithProviders(
   ui: ReactElement,
   deps: ReturnType<typeof fakeDependencies> = fakeDependencies(),
+  /** Prepara o store antes de montar a tela (sessão, sacola, pedido). */
+  prepare?: (store: ReturnType<typeof makeStore>) => Promise<unknown>,
 ) {
   const store = makeStore(deps);
+  if (prepare) await prepare(store);
   const result = await render(
     <Provider store={store}>
       <ThemeProvider>{ui}</ThemeProvider>

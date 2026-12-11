@@ -153,7 +153,7 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
   - `/lojas/[id]` (loja);
   - `/lojas/[id]/produto/[productId]` (modal);
   - `/sacola`;
-  - `/checkout` (placeholder até as Telas 4/13).
+  - `/checkout` (Telas 4/13).
 
   O card da vitrine abre a loja. `/loja` continua sendo o modo loja.
 - **Loja:**
@@ -177,8 +177,41 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
   - fica no AsyncStorage (`AsyncCartStorage`, chave `avia.cart.v1`), com ids, nomes e preços, nada sensível;
   - ao abrir a sacola, `refreshCart` confere com o cardápio atual: preço novo e itens esgotados. Esgotado sai do subtotal e bloqueia o "Continuar";
   - a barra "Ver sacola · n itens · R$" aparece no início, na busca e na loja da sacola.
-- **Fora daqui (Telas 4/13):** entrega, taxa de serviço, cupom, gorjeta e aceite do +18.
+- **Checkout:** entrega, taxa de serviço, cupom, gorjeta e aceite do +18 estão na seção a seguir.
 - **Pendente:** foto dos produtos e capa da loja (a API devolve `photoUrl`, mas ainda não há upload no painel).
+
+### Checkout e Pix (Telas 4/13, RN 7.1, RN 7.2, RN 6.2, RN 4.4 e RN 2.0)
+
+- **Rotas:**
+  - `/checkout`;
+  - `/pix/[id]`;
+  - `/pedido/[id]`: confirmação "Pedido enviado" até o acompanhamento das Telas 5/13.
+- **Valores do servidor:** cada mudança no checkout pede uma prévia (`POST /customer/orders/preview`, com espera de 400 ms) e a tela mostra o que a API calcula: subtotal, desconto, entrega, serviço, gorjeta, total e tempo (RN 7.2).
+  - Só a prévia mais recente vale (`requestId`).
+  - Enquanto ela não chega, entrega e total ficam "calculando…" e o botão fica desligado.
+- **Cupom:**
+  - "Aplicar" pede uma prévia com o cupom;
+  - recusado (`COUPON_*`), a mensagem fica embaixo do campo e o cupom não entra;
+  - aceito, aparece a linha de desconto.
+- **Pagamento:** só as formas que a loja aceita.
+  - "Cartão no app" fica desligado (`CARD_IN_APP_ENABLED`) até o provedor de pagamentos ([DEC]).
+  - Dinheiro tem o campo "Troco para quanto?", que precisa ser maior que o total (RN 7.1).
+- **Telefone:** sem `canPlaceOrders`, a tela pede o celular (`PUT /me/phone`) antes de liberar o pedido (RN 2.0).
+- **+18:** sacola com item +18 exige marcar "Tenho 18 anos ou mais" (RN 4.4).
+- **Retirada:** só aparece quando a loja permite.
+- **Um pedido por toque:** o caso de uso barra um segundo envio enquanto o primeiro está em curso, e cada tentativa manda um `Idempotency-Key` (`expo-crypto`).
+  - Repetir o mesmo pedido (rede caiu) reaproveita a chave; mudar qualquer coisa gera outra.
+  - A API devolve o pedido já criado para a mesma chave.
+- **Sacola:** esvazia quando o pedido já está com a loja (pagamento na entrega). Com Pix, só depois de pago: Pix vencido não perde a sacola.
+- **Pix** (Figma D4/D5):
+  - QR (`react-native-qrcode-svg`), copia-e-cola com cópia (`expo-clipboard`) e contador até o vencimento da API (15 min);
+  - a tela confere o pedido a cada 5 s e, pago, vai para `/pedido/[id]`;
+  - vencido: "Gerar novo Pix" (novo pedido com os mesmos itens, outra chave) ou "Trocar a forma de pagamento".
+- **Pix de desenvolvimento:**
+  - enquanto não há provedor, a API em `dev` gera um Pix de mentira (`avia.order.fake-payments`);
+  - o botão "Simular pagamento (dev)" aparece em `__DEV__` ou com `EXPO_PUBLIC_FAKE_PAYMENTS=true`;
+  - com a API sem esse modo, a tela mostra `PAYMENT_PROVIDER_UNAVAILABLE` e oferece trocar a forma de pagamento.
+- **Pendente:** cartão no app pelo componente seguro do provedor (depois da [DEC]).
 
 ## Identidade do app
 

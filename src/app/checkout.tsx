@@ -1,1 +1,1 @@
-export { CheckoutPlaceholderScreen as default } from '@/presentation/screens/store/CheckoutPlaceholderScreen';
+export { CheckoutScreen as default } from '@/presentation/screens/checkout/CheckoutScreen';
