@@ -1,0 +1,64 @@
+name: Preview
+
+# Merge na develop: se o nativo não mudou (fingerprint já tem build de preview), publica um
+# EAS Update no canal preview; se mudou, gera um build novo de preview (card [MOB] Infra 7/8).
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: preview
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Sem EXPO_TOKEN, não publica
+        id: token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::notice::Secret EXPO_TOKEN ausente: preview ignorado."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.token.outputs.ok == 'true'
+        uses: actions/checkout@v4
+
+      - if: steps.token.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - if: steps.token.outputs.ok == 'true'
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - if: steps.token.outputs.ok == 'true'
+        run: npm ci
+
+      # iOS entra quando houver conta Apple Developer (Infra 8/8).
+      - name: Build ou update, pelo fingerprint
+        if: steps.token.outputs.ok == 'true'
+        run: |
+          HASH=$(eas fingerprint:generate --platform android --build-profile preview --json --non-interactive | jq -r '.hash')
+          echo "fingerprint: $HASH"
+          FOUND=$(eas build:list --platform android --build-profile preview --fingerprint-hash "$HASH" \
+            --status finished --limit 1 --json --non-interactive | jq 'length')
+          if [ "$FOUND" -gt 0 ]; then
+            echo "Nativo igual a um build existente: EAS Update."
+            eas update --channel preview --environment preview --platform android \
+              --message "$(git log -1 --pretty=%s)" --non-interactive
+          else
+            echo "Nativo mudou: build novo de preview."
+            eas build --profile preview --platform android --non-interactive --no-wait
+          fi
