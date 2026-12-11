@@ -94,7 +94,7 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - Decisão em `docs/adr/0002-push.md`: `expo-notifications` com o token nativo do aparelho (FCM no Android), atrás da porta `PushMessaging`.
 - Logado, o app registra o token se a permissão já existe (`enablePush({ ask: false })`). O pedido do sistema só abre pelo botão do `PushPrimerCard`, que explica o uso antes (RN 15).
 - O token registrado fica no `expo-secure-store`. Quando muda, é registrado de novo; no logout sai da API (`DELETE /me/device-token`) antes de a sessão acabar.
-- Tocar na notificação: `routeForNotification` (domínio) leva `orderId` para `/pedido/{id}` e `type: OFFER` para o início do entregador. A tela do pedido é provisória até os cards Telas 5/13 e 12/13.
+- Tocar na notificação: `routeForNotification` (domínio) leva `orderId` para `/pedido/{id}` e `type: OFFER` para o início do entregador. Para o cliente, `/pedido/{id}` é o acompanhamento (Telas 5/13); a tela do pedido para o entregador vem nas Telas 12/13.
 - Canal Android `pedidos` (importância máxima, com som). iOS pendente da conta Apple (chave APNs).
 
 ### Nativo: permissões, localização, câmera, mapa e Sentry (Infra 6/8)
@@ -130,7 +130,7 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 
 ### Início e busca (Telas 2/13, RN 3, RN 4.3 e RN 5)
 
-- **Abas do cliente** (`src/app/cliente/`, `ClientTabs`): Início, Busca, Pedidos (placeholder até as Telas 5/13) e Perfil (trocar modo, push e sair).
+- **Abas do cliente** (`src/app/cliente/`, `ClientTabs`): Início, Busca, Pedidos (lista ainda placeholder; o pedido aberto pelo push ou depois do checkout já é o acompanhamento) e Perfil (trocar modo, push e sair).
 - **Início:**
   - cabeçalho "Entregar em" com o endereço padrão (abre `/enderecos`);
   - atalho para a busca, categorias em chips e "Perto de você";
@@ -185,7 +185,7 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - **Rotas:**
   - `/checkout`;
   - `/pix/[id]`;
-  - `/pedido/[id]`: confirmação "Pedido enviado" até o acompanhamento das Telas 5/13.
+  - `/pedido/[id]`: o acompanhamento (Telas 5/13).
 - **Valores do servidor:** cada mudança no checkout pede uma prévia (`POST /customer/orders/preview`, com espera de 400 ms) e a tela mostra o que a API calcula: subtotal, desconto, entrega, serviço, gorjeta, total e tempo (RN 7.2).
   - Só a prévia mais recente vale (`requestId`).
   - Enquanto ela não chega, entrega e total ficam "calculando…" e o botão fica desligado.
@@ -212,6 +212,45 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
   - o botão "Simular pagamento (dev)" aparece em `__DEV__` ou com `EXPO_PUBLIC_FAKE_PAYMENTS=true`;
   - com a API sem esse modo, a tela mostra `PAYMENT_PROVIDER_UNAVAILABLE` e oferece trocar a forma de pagamento.
 - **Pendente:** cartão no app pelo componente seguro do provedor (depois da [DEC]).
+
+### Acompanhamento, chat e cancelamento (Telas 5/13, RN 6.1, RN 6.4, RN 6.5, RN 10 e RN 13)
+
+- **Rotas:**
+  - `/pedido/[id]`: acompanhamento. É o destino do toque no push e do deep link `avia://pedido/{id}`.
+  - `/conversa/[id]?with=store|courier`: chat.
+- **Tempo real:** `RealtimeGateway` (porta) com STOMP (`@stomp/stompjs`, `src/infra/realtime`), o mesmo desenho do AVIA-FRONTEND.
+  - O CONNECT manda `Authorization: Bearer <jwt>` lido do secure store. Se o token vence em menos de 30 s, o app troca antes.
+  - Reconexão com backoff (1 s → 30 s) e re-assinatura de tudo.
+  - Frames binários e NULL no fim (`forceBinaryWSFrames`, `appendMissingNULLonIncoming`), por causa do WebSocket do React Native.
+  - O gateway para ao sair da conta ou quando a sessão expira: a próxima conexão usa o token de quem entrar.
+- **Filas** (`watchOrder`):
+
+  | Fila | O que o app faz |
+  |---|---|
+  | `/user/queue/orders/{id}` | Mudança de status: recarrega o pedido pela API |
+  | `/user/queue/orders/{id}/courier` | Posição do entregador |
+  | `/user/queue/orders/{id}/chat` | Mensagens novas, sem repetir pelo id |
+
+- **Segundo plano:** ao voltar para o app (`AppState` ativo), o pedido é recarregado. Uma recarga que falha não tira o pedido da tela.
+- **Estágios** (Figma E1 a E5, `trackingStage`):
+  - **E1 · Esperando a loja:** contagem dos 5 min do aceite.
+  - **E2 · Em preparo:** previsão em minutos.
+  - **E3 · A caminho:** mapa com o destino e o entregador. O entregador só aparece em `OUT_FOR_DELIVERY` (RN 10).
+  - **E4 · Entregue:** convite para avaliar (a avaliação é das Telas 6/13).
+  - **E5 · Cancelado:** quem cancelou, o motivo e o aviso de reembolso quando o pagamento foi online.
+  - Em todos os estágios, menos o cancelado, há a linha do tempo com horários.
+- **Código de entrega** (RN 6.5): 4 dígitos em destaque enquanto o pedido de entrega está ativo. Só o dono do pedido recebe o código da API.
+- **Cancelar** (RN 6.4, `cancelAction`):
+  - antes do aceite, "Cancelar pedido" cancela na hora;
+  - em preparo, "Pedir cancelamento" abre um pedido para a loja decidir;
+  - com o pedido já pedido, a tela mostra "aguardando a loja";
+  - a caminho, não há botão (só o suporte).
+  - O motivo vem de opções prontas ou é digitado (até 300 caracteres).
+- **Chat** (RN 13):
+  - com a loja durante todo o pedido; com o entregador só quando há entregador (`hasCourier`);
+  - ninguém vê telefone: a API manda só o primeiro nome de quem escreveu (RN 15);
+  - conversa encerrada ou sem entregador: o campo some e a tela explica por quê.
+- **Mapa:** `AppMap` ganhou `markers`. Sem o módulo nativo (Expo Go, testes), o aviso lista os pontos em texto.
 
 ## Identidade do app
 

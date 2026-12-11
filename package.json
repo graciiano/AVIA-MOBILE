@@ -27,6 +27,7 @@
     "@reduxjs/toolkit": "^2.16.0",
     "@rnmapbox/maps": "^10.3.19",
     "@sentry/react-native": "~8.28.1",
+    "@stomp/stompjs": "^7.5.0",
     "expo": "~58.1.2",
     "expo-asset": "~58.0.21",
     "expo-camera": "~58.0.14",
