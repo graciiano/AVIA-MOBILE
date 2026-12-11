@@ -1,3 +1,4 @@
+import type { Address, AddressDraft, City, GeocodedPlace } from '../entities/Address';
 import type { AppMode } from '../entities/AppMode';
 import type { User } from '../entities/User';
 
@@ -95,4 +96,30 @@ export interface LocationTracker {
   isTracking(): Promise<boolean>;
   start(): Promise<void>;
   stop(): Promise<void>;
+}
+
+/** `/api/v1/customer/addresses` (RN 2.1). */
+export interface AddressRepository {
+  list(): Promise<Address[]>;
+  create(draft: AddressDraft, makeDefault: boolean): Promise<Address>;
+  update(id: string, draft: AddressDraft): Promise<Address>;
+  makeDefault(id: string): Promise<Address>;
+  remove(id: string): Promise<void>;
+}
+
+/** Cidades ativas (`GET /public/cities`) e pedido de cidade nova (`POST /public/leads`). */
+export interface CityRepository {
+  listActive(): Promise<City[]>;
+  requestCity(input: { name: string; email: string; city: string; state: string }): Promise<void>;
+}
+
+/** Geocodificação no aparelho (Mapbox, token público). */
+export interface Geocoder {
+  search(query: string, near?: GeoPosition | null): Promise<GeocodedPlace[]>;
+  reverse(position: GeoPosition): Promise<GeocodedPlace | null>;
+}
+
+/** Posição atual, com o pedido de permissão "durante o uso". `null` se recusada. */
+export interface CurrentPosition {
+  get(): Promise<GeoPosition | null>;
 }

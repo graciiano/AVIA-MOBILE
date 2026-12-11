@@ -113,6 +113,20 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
   - `initMonitoring` (infra) liga o Sentry com `EXPO_PUBLIC_SENTRY_DSN`, `environment` = `APP_ENV`, `sendDefaultPii: false` e `scrub` em todo evento e breadcrumb (e-mail, telefone, tokens, coordenadas e endereço viram `[filtrado]`);
   - os source maps saem do `metro.config.js` (`getSentryExpoConfig`) e do plugin, com o `SENTRY_AUTH_TOKEN` só nas variáveis do EAS.
 
+## Telas do cliente
+
+### Endereços (Telas 1/13, RN 2.1 e RN 3)
+
+- **Rotas:** `/enderecos` (lista) e `/enderecos/novo`, só no modo cliente. O início do cliente mostra o endereço padrão e leva à lista.
+- **Lista:** o padrão vem primeiro e marcado; "Usar este endereço" troca o padrão (`PUT /customer/addresses/{id}/default`). Excluir o padrão faz a API escolher outro, e o app relê a lista.
+- **Novo endereço:**
+  - busca por texto ou "Usar minha localização" (permissão "durante o uso", porta `CurrentPosition`);
+  - pino fixo no centro do mapa: arrastar o mapa refaz a geocodificação reversa;
+  - rua, número, bairro, complemento e apelido (Casa, Trabalho ou outro nome). O primeiro endereço vira o padrão.
+- **Geocodificação:** porta `Geocoder`, com `MapboxGeocoder` (Geocoding API v6, token público `EXPO_PUBLIC_MAPBOX_TOKEN`, só Brasil, perto da posição). Sem token, a busca não acha nada e o app pede o endereço de outra forma.
+- **Cidade:** vem do lugar geocodificado e precisa estar em `GET /public/cities` (comparação sem acento, com a UF). Fora da lista, ou se a API responder `CITY_NOT_SERVED` / `ADDRESS_OUTSIDE_CITY`, a tela vira "Ainda não chegamos em X" e envia um lead `CITY_REQUEST` (`POST /public/leads`).
+- **Pendente:** editar um endereço existente (hoje é excluir e criar de novo).
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.

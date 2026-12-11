@@ -4,9 +4,13 @@ import { makeStore } from '@/application/store';
 import { API_URL } from './config';
 import { HttpClient } from './http/HttpClient';
 import { NativeGoogleIdentity } from './auth/NativeGoogleIdentity';
+import { ExpoCurrentPosition } from './location/ExpoCurrentPosition';
 import { ExpoLocationTracker, setLocationSink } from './location/ExpoLocationTracker';
+import { MapboxGeocoder } from './maps/MapboxGeocoder';
 import { ExpoPushMessaging } from './push/ExpoPushMessaging';
+import { HttpAddressRepository } from './repositories/HttpAddressRepository';
 import { HttpAuthRepository } from './repositories/HttpAuthRepository';
+import { HttpCityRepository } from './repositories/HttpCityRepository';
 import { HttpDeviceRepository } from './repositories/HttpDeviceRepository';
 import { HttpSessionRepository } from './repositories/HttpSessionRepository';
 import { createDeviceId, SecurePreferenceStore, SecureTokenStore } from './storage/SecureStorage';
@@ -25,6 +29,10 @@ export function createAppStore() {
     devices: new HttpDeviceRepository(http),
     location: new ExpoLocationTracker(),
     google: new NativeGoogleIdentity(),
+    addresses: new HttpAddressRepository(http),
+    cities: new HttpCityRepository(http),
+    geocoder: new MapboxGeocoder(),
+    position: new ExpoCurrentPosition(),
   });
   setLocationSink((position) => http.put('/couriers/me/location', position));
   http.onSessionExpired = () => store.dispatch(sessionExpired());

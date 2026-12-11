@@ -1,5 +1,9 @@
 import type {
+  AddressRepository,
   AuthRepository,
+  CityRepository,
+  CurrentPosition,
+  Geocoder,
   DeviceRepository,
   GoogleIdentity,
   LocationTracker,
@@ -19,4 +23,8 @@ export type Dependencies = {
   devices: DeviceRepository;
   location: LocationTracker;
   google: GoogleIdentity;
+  addresses: AddressRepository;
+  cities: CityRepository;
+  geocoder: Geocoder;
+  position: CurrentPosition;
 };

@@ -50,6 +50,14 @@ export function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={guard.cliente}>
           <Stack.Screen name="cliente" />
+          <Stack.Screen
+            name="enderecos/index"
+            options={{ headerShown: true, title: 'Endereço de entrega' }}
+          />
+          <Stack.Screen
+            name="enderecos/novo"
+            options={{ headerShown: true, title: 'Novo endereço' }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={guard.entregador}>
           <Stack.Screen name="entregador" />
