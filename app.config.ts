@@ -65,6 +65,19 @@ const PAPER = '#F8F9FA';
 const EAS_PROJECT_ID = 'a6fd8a27-bdd7-49ce-9e38-05522eeb26e3';
 const variant = resolveAppVariant(process.env);
 
+/** `com.googleusercontent.apps.<id>` a partir do client id do iOS; sem id, sem plugin. */
+export function googleSignInPlugin(iosClientId: string | undefined): [string, object][] {
+  const id = iosClientId?.replace(/\.apps\.googleusercontent\.com$/, '');
+  return id
+    ? [
+        [
+          '@react-native-google-signin/google-signin',
+          { iosUrlScheme: `com.googleusercontent.apps.${id}` },
+        ],
+      ]
+    : [];
+}
+
 const config: ExpoConfig = {
   name: variant.name,
   slug: 'avia',
@@ -113,6 +126,8 @@ const config: ExpoConfig = {
     ],
     'expo-secure-store',
     ['expo-notifications', { defaultChannel: 'pedidos' }],
+    // Google Sign-In: o esquema de URL do iOS é o client id do iOS ao contrário (público).
+    ...googleSignInPlugin(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID),
     [
       'expo-location',
       {

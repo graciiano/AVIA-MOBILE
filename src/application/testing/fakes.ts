@@ -44,6 +44,19 @@ export function fakeDependencies(
           newUser: false,
         }),
       ),
+      loginWithGoogle: jest.fn(
+        async (_input: { idToken: string; termsVersion?: string }): Promise<AuthResult> => ({
+          tokens: { accessToken: 'google-a', refreshToken: 'google-r' },
+          user: options.user ?? aUser(),
+          newUser: false,
+        }),
+      ),
+    },
+    google: {
+      signIn: jest.fn(
+        async (_options?: { silent?: boolean }): Promise<string | null> => 'google-id-token',
+      ),
+      signOut: jest.fn(async () => undefined),
     },
     session: {
       me: jest.fn(async () => options.user ?? aUser()),

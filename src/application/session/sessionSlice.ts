@@ -69,6 +69,7 @@ export const signOut = createAsyncThunk<void, void, ThunkConfig>(
   'session/signOut',
   async (_, { extra }) => {
     await unregisterPush(extra).catch(() => undefined);
+    await extra.google.signOut().catch(() => undefined);
     try {
       await extra.session.logout();
     } catch {

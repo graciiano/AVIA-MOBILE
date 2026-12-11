@@ -3,6 +3,7 @@ import { makeStore } from '@/application/store';
 
 import { API_URL } from './config';
 import { HttpClient } from './http/HttpClient';
+import { NativeGoogleIdentity } from './auth/NativeGoogleIdentity';
 import { ExpoLocationTracker, setLocationSink } from './location/ExpoLocationTracker';
 import { ExpoPushMessaging } from './push/ExpoPushMessaging';
 import { HttpAuthRepository } from './repositories/HttpAuthRepository';
@@ -23,6 +24,7 @@ export function createAppStore() {
     push: new ExpoPushMessaging(),
     devices: new HttpDeviceRepository(http),
     location: new ExpoLocationTracker(),
+    google: new NativeGoogleIdentity(),
   });
   setLocationSink((position) => http.put('/couriers/me/location', position));
   http.onSessionExpired = () => store.dispatch(sessionExpired());

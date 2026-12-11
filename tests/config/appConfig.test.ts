@@ -1,4 +1,4 @@
-import config, { resolveAppVariant } from '../../app.config';
+import config, { googleSignInPlugin, resolveAppVariant } from '../../app.config';
 
 describe('variante do app por APP_ENV (Infra 3/8)', () => {
   it('sem APP_ENV é local: "AVIA Dev", bundle .dev e API da máquina', () => {
@@ -41,5 +41,20 @@ describe('variante do app por APP_ENV (Infra 3/8)', () => {
     expect(config.ios?.bundleIdentifier).toBe(config.android?.package);
     expect(config.extra?.appEnv).toBe('local');
     expect(config.slug).toBe('avia');
+  });
+});
+
+describe('plugin do Google Sign-In', () => {
+  it('usa o client id do iOS ao contrário como esquema de URL', () => {
+    expect(googleSignInPlugin('123-abc.apps.googleusercontent.com')).toEqual([
+      [
+        '@react-native-google-signin/google-signin',
+        { iosUrlScheme: 'com.googleusercontent.apps.123-abc' },
+      ],
+    ]);
+  });
+
+  it('sem client id não entra no build', () => {
+    expect(googleSignInPlugin(undefined)).toEqual([]);
   });
 });
