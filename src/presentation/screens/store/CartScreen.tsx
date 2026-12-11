@@ -1,0 +1,108 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Link, useRouter } from 'expo-router';
+import { useEffect } from 'react';
+import { FlatList, View } from 'react-native';
+
+import { changeQuantity, refreshCart } from '@/application/cart/cartSlice';
+import { selectCart, useAppDispatch, useAppSelector } from '@/application/store';
+import { subtotal } from '@/domain/entities/Cart';
+import { formatMoney } from '@/domain/entities/Store';
+import { AppText, Button, Screen, Stepper } from '@/presentation/components';
+import { useTheme, useThemedStyles } from '@/presentation/theme';
+
+import { EmptyState } from '../storefront/EmptyState';
+import { makeStyles } from './StoreScreens.styles';
+
+/** Sacola (Figma D1/D2): itens de uma loja, quantidade, subtotal e o caminho do checkout. */
+export function CartScreen() {
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const styles = useThemedStyles(makeStyles);
+  const theme = useTheme();
+  const cart = useAppSelector(selectCart);
+
+  useEffect(() => {
+    dispatch(refreshCart());
+  }, [dispatch]);
+
+  if (!cart) {
+    return (
+      <Screen>
+        <EmptyState
+          title="Sua sacola está vazia"
+          text="Escolha uma loja e adicione o que quiser pedir."
+        >
+          <Button title="Ver lojas" variant="ghost" onPress={() => router.navigate('/cliente')} />
+        </EmptyState>
+      </Screen>
+    );
+  }
+
+  const hasUnavailable = cart.items.some((item) => item.unavailable);
+  return (
+    <Screen style={styles.flex}>
+      <FlatList
+        data={cart.items}
+        keyExtractor={(item) => item.key}
+        ListHeaderComponent={
+          <View style={styles.storeRow}>
+            <View style={styles.logo}>
+              <Ionicons name="storefront-outline" size={20} color={theme.colors.onTangerineTint} />
+            </View>
+            <View style={styles.grow}>
+              <AppText variant="titleMd">{cart.storeName}</AppText>
+              <Link href={{ pathname: '/lojas/[id]', params: { id: cart.storeId } }}>
+                <AppText variant="labelMd" color="onTangerineTint">
+                  Adicionar mais itens
+                </AppText>
+              </Link>
+            </View>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <View style={[styles.cartRow, item.unavailable && styles.productOff]}>
+            <Stepper
+              small
+              label={item.name}
+              value={item.quantity}
+              onChange={(quantity) => dispatch(changeQuantity({ key: item.key, quantity }))}
+            />
+            <View style={styles.grow}>
+              <AppText variant="titleMd">{item.name}</AppText>
+              {item.summary ? (
+                <AppText variant="bodyMd" color="onSurfaceVariant">
+                  {item.summary}
+                </AppText>
+              ) : null}
+              {item.unavailable && (
+                <AppText variant="bodyMd" color="error">
+                  Esgotado: tire da sacola para continuar.
+                </AppText>
+              )}
+            </View>
+            <AppText variant="labelLg">{formatMoney(item.unitPrice * item.quantity)}</AppText>
+          </View>
+        )}
+        ListFooterComponent={
+          <View style={styles.totals}>
+            <View style={styles.totalRow}>
+              <AppText variant="bodyLg">Subtotal</AppText>
+              <AppText variant="labelLg">{formatMoney(subtotal(cart))}</AppText>
+            </View>
+            <AppText variant="bodyMd" color="onSurfaceVariant">
+              Entrega, cupom e gorjeta entram no próximo passo.
+            </AppText>
+          </View>
+        }
+      />
+      <View style={styles.footer}>
+        <Button
+          style={styles.grow}
+          title={`Continuar · ${formatMoney(subtotal(cart))}`}
+          disabled={hasUnavailable}
+          onPress={() => router.push('/checkout')}
+        />
+      </View>
+    </Screen>
+  );
+}

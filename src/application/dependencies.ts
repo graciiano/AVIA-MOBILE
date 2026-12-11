@@ -1,6 +1,7 @@
 import type {
   AddressRepository,
   AuthRepository,
+  CartStorage,
   CityRepository,
   CurrentPosition,
   Geocoder,
@@ -29,4 +30,5 @@ export type Dependencies = {
   geocoder: Geocoder;
   position: CurrentPosition;
   storefront: StorefrontRepository;
+  cartStorage: CartStorage;
 };

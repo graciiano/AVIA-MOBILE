@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import type { Dependencies } from './dependencies';
 import { addressReducer } from './address/addressSlice';
+import { cartReducer } from './cart/cartSlice';
+import { catalogReducer } from './catalog/catalogSlice';
 import { pushReducer } from './push/pushSlice';
 import { storefrontReducer } from './storefront/storefrontSlice';
 import { sessionReducer } from './session/sessionSlice';
@@ -15,6 +17,8 @@ export function makeStore(dependencies: Dependencies) {
       push: pushReducer,
       addresses: addressReducer,
       storefront: storefrontReducer,
+      catalog: catalogReducer,
+      cart: cartReducer,
     },
     middleware: (getDefault) => getDefault({ thunk: { extraArgument: dependencies } }),
   });
@@ -30,3 +34,5 @@ export const selectSession = (state: RootState) => state.session;
 export const selectPush = (state: RootState) => state.push;
 export const selectAddresses = (state: RootState) => state.addresses;
 export const selectStorefront = (state: RootState) => state.storefront;
+export const selectCatalog = (state: RootState) => state.catalog;
+export const selectCart = (state: RootState) => state.cart.cart;
