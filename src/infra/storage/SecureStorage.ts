@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
 import { isAppMode, type AppMode } from '@/domain/entities/AppMode';
+import type { OnlineClock } from '@/domain/entities/Presence';
 import type { PreferenceStore, Tokens, TokenStore } from '@/domain/ports';
 
 /**
@@ -18,6 +19,7 @@ const KEYS = {
   deviceId: 'avia.deviceId',
   lastMode: 'avia.lastMode',
   pushToken: 'avia.pushToken',
+  onlineClock: 'avia.onlineClock',
 } as const;
 
 export class SecureTokenStore implements TokenStore {
@@ -59,6 +61,21 @@ export class SecurePreferenceStore implements PreferenceStore {
   async setPushToken(token: string | null): Promise<void> {
     if (token) await SecureStore.setItemAsync(KEYS.pushToken, token, OPTIONS);
     else await SecureStore.deleteItemAsync(KEYS.pushToken, OPTIONS);
+  }
+
+  async getOnlineClock(): Promise<OnlineClock | null> {
+    const raw = await SecureStore.getItemAsync(KEYS.onlineClock, OPTIONS);
+    if (!raw) return null;
+    try {
+      const value = JSON.parse(raw) as OnlineClock;
+      return typeof value.day === 'string' && typeof value.seconds === 'number' ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async setOnlineClock(clock: OnlineClock): Promise<void> {
+    await SecureStore.setItemAsync(KEYS.onlineClock, JSON.stringify(clock), OPTIONS);
   }
 }
 

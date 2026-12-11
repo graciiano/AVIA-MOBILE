@@ -210,6 +210,6 @@ describe('reprovado (G4)', () => {
       await fireEvent.press(screen.getByText('Atualizar'));
     });
 
-    expect(await screen.findByText(/Modo entregador/)).toBeOnTheScreen();
+    expect(await screen.findByText('Você está offline')).toBeOnTheScreen();
   });
 });

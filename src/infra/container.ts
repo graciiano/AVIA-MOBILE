@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 
+import { LocationOutbox } from '@/application/courier/locationOutbox';
 import { checkTerms, sessionExpired } from '@/application/session/sessionSlice';
 import { makeStore } from '@/application/store';
 
@@ -12,6 +13,7 @@ import { ExpoLocationTracker, setLocationSink } from './location/ExpoLocationTra
 import { MapboxGeocoder } from './maps/MapboxGeocoder';
 import { NetInfoConnectivity } from './network/NetInfoConnectivity';
 import { HttpCourierRepository } from './repositories/HttpCourierRepository';
+import { HttpPresenceRepository } from './repositories/HttpPresenceRepository';
 import { FilePhotoCache } from './storage/FilePhotoCache';
 import { ExpoPushMessaging } from './push/ExpoPushMessaging';
 import { HttpAddressRepository } from './repositories/HttpAddressRepository';
@@ -58,10 +60,13 @@ export function createAppStore() {
     support: new HttpSupportRepository(http),
     couriers: new HttpCourierRepository(http),
     photos: new FilePhotoCache(),
+    presence: new HttpPresenceRepository(http),
     connectivity: new NetInfoConnectivity(),
     newKey: () => Crypto.randomUUID(),
   });
-  setLocationSink((position) => http.put('/couriers/me/location', position));
+  // Sem rede, segura a posição mais recente e manda na próxima (RN 10).
+  const outbox = new LocationOutbox((position) => http.put('/couriers/me/location', position));
+  setLocationSink((position) => outbox.push(position));
   http.onTermsOutdated = () => store.dispatch(checkTerms());
   http.onSessionExpired = () => {
     void realtime.stop();
