@@ -9,11 +9,13 @@ import type {
   DeviceRepository,
   GoogleIdentity,
   StorefrontRepository,
+  SupportRepository,
   LocationTracker,
   OrderRepository,
   PreferenceStore,
   PushMessaging,
   RealtimeGateway,
+  ReviewRepository,
   SessionRepository,
   TokenStore,
 } from '@/domain/ports';
@@ -37,6 +39,8 @@ export type Dependencies = {
   orders: OrderRepository;
   chat: ChatRepository;
   realtime: RealtimeGateway;
+  reviews: ReviewRepository;
+  support: SupportRepository;
   /** Chave aleatória (idempotência do checkout). */
   newKey: () => string;
 };

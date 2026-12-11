@@ -58,10 +58,16 @@ export function OrderChatScreen() {
         {chat?.status === 'error' ? (
           <>
             <AppText variant="bodyLg">Não deu para abrir a conversa.</AppText>
-            <Button title="Tentar de novo" onPress={() => dispatch(loadChat({ orderId: id, peer }))} />
+            <Button
+              title="Tentar de novo"
+              onPress={() => dispatch(loadChat({ orderId: id, peer }))}
+            />
           </>
         ) : (
-          <ActivityIndicator color={theme.colors.primary} accessibilityLabel="Carregando conversa" />
+          <ActivityIndicator
+            color={theme.colors.primary}
+            accessibilityLabel="Carregando conversa"
+          />
         )}
       </Screen>
     );

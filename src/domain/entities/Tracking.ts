@@ -16,7 +16,15 @@ export type OrderDetail = {
     latitude: number;
     longitude: number;
   } | null;
-  items: { productId: string; name: string; quantity: number; total: number; notes: string | null }[];
+  items: {
+    productId: string;
+    name: string;
+    quantity: number;
+    total: number;
+    notes: string | null;
+    /** Ids das opções repetidos pela quantidade (formato do checkout), para pedir de novo. */
+    optionIds: string[];
+  }[];
   subtotal: number;
   discount: number;
   deliveryFee: number;
@@ -52,7 +60,8 @@ export type CourierPosition = { latitude: number; longitude: number; at: string 
 export type OrderUpdate = { type: 'STATUS_CHANGED'; orderId: string; to: OrderStatus | null };
 
 /** Telas E1 a E5 do Figma. */
-export type TrackingStage = 'payment' | 'waiting' | 'preparing' | 'onTheWay' | 'delivered' | 'canceled';
+export type TrackingStage =
+  'payment' | 'waiting' | 'preparing' | 'onTheWay' | 'delivered' | 'canceled';
 
 export function trackingStage(order: Pick<OrderDetail, 'status'>): TrackingStage {
   switch (order.status) {

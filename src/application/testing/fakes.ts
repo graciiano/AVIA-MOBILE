@@ -1,6 +1,13 @@
 import { DomainError } from '@/domain/errors/DomainError';
 import type { Address, AddressDraft, City, GeocodedPlace } from '@/domain/entities/Address';
 import type { AppMode } from '@/domain/entities/AppMode';
+import type {
+  IncidentType,
+  LocalPhoto,
+  Review,
+  ReviewDraft,
+  Ticket,
+} from '@/domain/entities/Aftercare';
 import type { Cart } from '@/domain/entities/Cart';
 import type { Menu, MenuProduct } from '@/domain/entities/Menu';
 import type {
@@ -10,12 +17,7 @@ import type {
   PlacedOrder,
 } from '@/domain/entities/Order';
 import type { StoreCard, StoreDetail, StoreFilter } from '@/domain/entities/Store';
-import type {
-  ChatMessage,
-  ChatPeer,
-  ChatThread,
-  OrderDetail,
-} from '@/domain/entities/Tracking';
+import type { ChatMessage, ChatPeer, ChatThread, OrderDetail } from '@/domain/entities/Tracking';
 import type { Role, User } from '@/domain/entities/User';
 import type {
   AuthResult,
@@ -56,7 +58,16 @@ export const anOrderDetail = (over: Partial<OrderDetail> = {}): OrderDetail => (
     latitude: -19.92,
     longitude: -43.94,
   },
-  items: [{ productId: 'p-marg', name: 'Pizza Margherita M', quantity: 1, total: 68.9, notes: null }],
+  items: [
+    {
+      productId: 'p-marg',
+      name: 'Pizza Margherita M',
+      quantity: 1,
+      total: 68.9,
+      notes: null,
+      optionIds: [],
+    },
+  ],
   subtotal: 68.9,
   discount: 0,
   deliveryFee: 5,
@@ -92,7 +103,7 @@ function fakeRealtime() {
     stop: jest.fn(async () => {
       status = 'idle';
     }),
-    subscribe: jest.fn(<T,>(destination: string, handler: (payload: T) => void) => {
+    subscribe: jest.fn(<T>(destination: string, handler: (payload: T) => void) => {
       const set = handlers.get(destination) ?? new Set();
       set.add(handler as (payload: unknown) => void);
       handlers.set(destination, set);
@@ -125,6 +136,8 @@ export function fakeDependencies(
     pixExpiresAt?: string;
     details?: OrderDetail[];
     chats?: Partial<Record<ChatPeer, ChatThread>>;
+    reviews?: Record<string, Review>;
+    supportError?: { code: string; message: string };
     pushPermission?: PushPermission;
     allowPush?: boolean;
     initialOpened?: PushData | null;
@@ -145,6 +158,8 @@ export function fakeDependencies(
   );
   const chats: Partial<Record<ChatPeer, ChatThread>> = options.chats ?? {};
   let messageId = 0;
+  const reviews = new Map<string, Review>(Object.entries(options.reviews ?? {}));
+  const tickets: Ticket[] = [];
   const realtime = fakeRealtime();
   const detailOf = (orderId: string) => {
     const detail = details.get(orderId);
@@ -351,6 +366,10 @@ export function fakeDependencies(
         return order;
       }),
       detail: jest.fn(async (orderId: string) => detailOf(orderId)),
+      list: jest.fn(async (page: number, size: number) => {
+        const all = [...details.values()];
+        return { items: all.slice(page * size, page * size + size), total: all.length, page, size };
+      }),
       cancel: jest.fn(async (orderId: string, reason: string) => {
         const detail = detailOf(orderId);
         const next: OrderDetail =
@@ -372,6 +391,42 @@ export function fakeDependencies(
     },
     newKey: jest.fn(() => `k${++keys}`),
     realtime,
+    reviews: {
+      mine: jest.fn(async (orderId: string) => reviews.get(orderId) ?? null),
+      create: jest.fn(async (orderId: string, draft: ReviewDraft): Promise<Review> => {
+        if (reviews.has(orderId)) {
+          throw new DomainError('REVIEW_ALREADY_EXISTS', 'Você já avaliou este pedido.');
+        }
+        const review: Review = { ...draft, storeReply: null, createdAt: '2026-12-11T13:00:00Z' };
+        reviews.set(orderId, review);
+        return review;
+      }),
+    },
+    support: {
+      open: jest.fn(
+        async (
+          orderId: string,
+          type: IncidentType,
+          description: string,
+          _photos: LocalPhoto[],
+        ): Promise<Ticket> => {
+          if (options.supportError) {
+            throw new DomainError(options.supportError.code, options.supportError.message);
+          }
+          const ticket: Ticket = {
+            id: `t${tickets.length + 1}`,
+            orderId,
+            type,
+            status: 'OPEN',
+            description,
+            createdAt: '2026-12-11T13:00:00Z',
+          };
+          tickets.push(ticket);
+          return ticket;
+        },
+      ),
+      mine: jest.fn(async () => tickets),
+    },
     chat: {
       history: jest.fn(
         async (_orderId: string, peer: ChatPeer): Promise<ChatThread> =>
