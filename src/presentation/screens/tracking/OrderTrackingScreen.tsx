@@ -2,8 +2,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, ScrollView, View } from 'react-native';
 
-import { selectTracking, useAppDispatch, useAppSelector } from '@/application/store';
+import { loadReview } from '@/application/aftercare/aftercareSlice';
+import {
+  selectAftercare,
+  selectTracking,
+  useAppDispatch,
+  useAppSelector,
+} from '@/application/store';
 import { cancelOrder, loadOrderDetail, watchOrder } from '@/application/tracking/trackingSlice';
+import { canOpenIncident, canReview } from '@/domain/entities/Aftercare';
 import { formatCountdown } from '@/domain/entities/Order';
 import { formatMoney } from '@/domain/entities/Store';
 import {
@@ -30,6 +37,7 @@ import {
 } from '@/presentation/components';
 import { useTheme, useThemedStyles } from '@/presentation/theme';
 
+import { ReorderPanel, useReorder } from '../aftercare/ReorderPanel';
 import { makeStyles } from './TrackingScreens.styles';
 
 const REASONS = ['Pedi errado', 'Demorando muito', 'Mudei de ideia'];
@@ -56,6 +64,8 @@ export function OrderTrackingScreen() {
   const order = tracking.orders[id];
   const courier = tracking.courier[id];
   const status = tracking.status[id];
+  const review = useAppSelector(selectAftercare).reviews[id];
+  const reorderState = useReorder();
   const [now, setNow] = useState(() => Date.now());
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -74,6 +84,12 @@ export function OrderTrackingScreen() {
       appState.remove();
     };
   }, [dispatch, id]);
+
+  // Entregue: saber se já avaliou (uma avaliação por pedido, RN 11).
+  const delivered = order?.status === 'DELIVERED';
+  useEffect(() => {
+    if (delivered) dispatch(loadReview(id));
+  }, [delivered, dispatch, id]);
 
   const waiting = order ? trackingStage(order) === 'waiting' : false;
   useEffect(() => {
@@ -177,7 +193,11 @@ export function OrderTrackingScreen() {
         ) : null}
 
         {order.deliveryCode && order.type === 'DELIVERY' && isActive(order) ? (
-          <View style={styles.highlight} accessible accessibilityLabel={`Código de entrega ${order.deliveryCode.split('').join(' ')}`}>
+          <View
+            style={styles.highlight}
+            accessible
+            accessibilityLabel={`Código de entrega ${order.deliveryCode.split('').join(' ')}`}
+          >
             <AppText variant="labelLg">Código de entrega</AppText>
             <AppText variant="displayMdMobile" style={styles.code}>
               {order.deliveryCode}
@@ -223,10 +243,44 @@ export function OrderTrackingScreen() {
         {stage === 'delivered' ? (
           <View style={styles.card}>
             <AppText variant="titleMd">Bom apetite!</AppText>
-            <AppText variant="bodyMd" color="onSurfaceVariant">
-              Conte como foi: a avaliação ajuda a loja e o entregador.
-            </AppText>
+            {review ? (
+              <AppText variant="bodyMd" color="onSurfaceVariant">
+                Você deu {review.storeRating} {review.storeRating === 1 ? 'estrela' : 'estrelas'}{' '}
+                para a loja.
+              </AppText>
+            ) : review === null && canReview(order, now) ? (
+              <>
+                <AppText variant="bodyMd" color="onSurfaceVariant">
+                  Conte como foi: a avaliação ajuda a loja e o entregador.
+                </AppText>
+                <Button
+                  title="Avaliar pedido"
+                  onPress={() => router.push({ pathname: '/avaliar/[id]', params: { id } })}
+                />
+              </>
+            ) : null}
           </View>
+        ) : null}
+
+        {canOpenIncident(order, now) ? (
+          <Button
+            title="Abrir ocorrência"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/ocorrencia/[id]', params: { id } })}
+          />
+        ) : null}
+
+        {!isActive(order) ? (
+          <>
+            <ReorderPanel state={reorderState} />
+            <Button
+              title="Pedir de novo"
+              variant="secondary"
+              loading={reorderState.busy === order.id}
+              disabled={!!reorderState.busy}
+              onPress={() => reorderState.run(order)}
+            />
+          </>
         ) : null}
 
         {order.cancellationRequest?.status === 'REJECTED' ? (
@@ -240,7 +294,11 @@ export function OrderTrackingScreen() {
 
         {isActive(order) ? (
           <View style={styles.section}>
-            <Button title="Falar com a loja" variant="secondary" onPress={() => openChat('store')} />
+            <Button
+              title="Falar com a loja"
+              variant="secondary"
+              onPress={() => openChat('store')}
+            />
             {hasCourier(order) ? (
               <Button
                 title="Falar com o entregador"

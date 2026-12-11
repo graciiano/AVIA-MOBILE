@@ -4,6 +4,7 @@ import type {
   PixCharge,
   PlacedOrder,
 } from '@/domain/entities/Order';
+import type { OrderPage } from '@/domain/entities/Aftercare';
 import type { OrderDetail } from '@/domain/entities/Tracking';
 import type { OrderRepository } from '@/domain/ports';
 
@@ -58,9 +59,24 @@ export class HttpOrderRepository implements OrderRepository {
   async cancel(orderId: string, reason: string): Promise<OrderDetail> {
     return toDetail(await this.http.post<OrderDetailDto>(`${BASE}/${orderId}/cancel`, { reason }));
   }
+
+  async list(page: number, size: number): Promise<OrderPage> {
+    const dto = await this.http.get<{
+      items: OrderDetailDto[];
+      total: number;
+      page: number;
+      size: number;
+    }>(`${BASE}?page=${page}&size=${size}`);
+    return { items: dto.items.map(toDetail), total: dto.total, page: dto.page, size: dto.size };
+  }
 }
 
-type OrderDetailDto = Omit<OrderDetail, 'history' | 'deliveryAddress'> & {
+type ItemDto = Omit<OrderDetail['items'][number], 'optionIds'> & {
+  options?: { optionId: string; quantity: number }[] | null;
+};
+
+type OrderDetailDto = Omit<OrderDetail, 'history' | 'deliveryAddress' | 'items'> & {
+  items: ItemDto[] | null;
   deliveryAddress: (OrderDetail['deliveryAddress'] & Record<string, unknown>) | null;
   history: (OrderDetail['history'][number] & Record<string, unknown>)[] | null;
 };
@@ -89,6 +105,9 @@ const toDetail = (dto: OrderDetailDto): OrderDetail => ({
     quantity: item.quantity,
     total: item.total,
     notes: item.notes,
+    optionIds: (item.options ?? []).flatMap((option) =>
+      Array.from({ length: option.quantity }, () => option.optionId),
+    ),
   })),
   subtotal: dto.subtotal,
   discount: dto.discount,
@@ -116,5 +135,9 @@ const toDetail = (dto: OrderDetailDto): OrderDetail => ({
         decisionNote: dto.cancellationRequest.decisionNote,
       }
     : null,
-  history: (dto.history ?? []).map((change) => ({ from: change.from, to: change.to, at: change.at })),
+  history: (dto.history ?? []).map((change) => ({
+    from: change.from,
+    to: change.to,
+    at: change.at,
+  })),
 });

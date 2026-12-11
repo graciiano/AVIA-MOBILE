@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link, useRouter } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { FlatList, View } from 'react-native';
 
@@ -20,6 +20,8 @@ export function CartScreen() {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const cart = useAppSelector(selectCart);
+  // "Pedir de novo" chega com o aviso do que ficou de fora ou mudou de preço.
+  const { notice } = useLocalSearchParams<{ notice?: string }>();
 
   useEffect(() => {
     dispatch(refreshCart());
@@ -45,17 +47,28 @@ export function CartScreen() {
         data={cart.items}
         keyExtractor={(item) => item.key}
         ListHeaderComponent={
-          <View style={styles.storeRow}>
-            <View style={styles.logo}>
-              <Ionicons name="storefront-outline" size={20} color={theme.colors.onTangerineTint} />
-            </View>
-            <View style={styles.grow}>
-              <AppText variant="titleMd">{cart.storeName}</AppText>
-              <Link href={{ pathname: '/lojas/[id]', params: { id: cart.storeId } }}>
-                <AppText variant="labelMd" color="onTangerineTint">
-                  Adicionar mais itens
-                </AppText>
-              </Link>
+          <View>
+            {notice ? (
+              <View style={styles.banner} accessibilityLiveRegion="polite">
+                <AppText variant="bodyMd">{notice}</AppText>
+              </View>
+            ) : null}
+            <View style={styles.storeRow}>
+              <View style={styles.logo}>
+                <Ionicons
+                  name="storefront-outline"
+                  size={20}
+                  color={theme.colors.onTangerineTint}
+                />
+              </View>
+              <View style={styles.grow}>
+                <AppText variant="titleMd">{cart.storeName}</AppText>
+                <Link href={{ pathname: '/lojas/[id]', params: { id: cart.storeId } }}>
+                  <AppText variant="labelMd" color="onTangerineTint">
+                    Adicionar mais itens
+                  </AppText>
+                </Link>
+              </View>
             </View>
           </View>
         }

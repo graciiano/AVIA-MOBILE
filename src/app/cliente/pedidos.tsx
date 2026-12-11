@@ -1,1 +1,1 @@
-export { OrdersTabScreen as default } from '@/presentation/screens/storefront/OrdersTabScreen';
+export { OrdersScreen as default } from '@/presentation/screens/aftercare/OrdersScreen';

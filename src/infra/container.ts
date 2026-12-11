@@ -17,8 +17,10 @@ import { HttpChatRepository } from './repositories/HttpChatRepository';
 import { HttpCityRepository } from './repositories/HttpCityRepository';
 import { HttpDeviceRepository } from './repositories/HttpDeviceRepository';
 import { HttpOrderRepository } from './repositories/HttpOrderRepository';
+import { HttpReviewRepository } from './repositories/HttpReviewRepository';
 import { HttpSessionRepository } from './repositories/HttpSessionRepository';
 import { HttpStorefrontRepository } from './repositories/HttpStorefrontRepository';
+import { HttpSupportRepository } from './repositories/HttpSupportRepository';
 import { AsyncCartStorage } from './storage/AsyncCartStorage';
 import { createDeviceId, SecurePreferenceStore, SecureTokenStore } from './storage/SecureStorage';
 
@@ -49,6 +51,8 @@ export function createAppStore() {
     orders: new HttpOrderRepository(http),
     chat: new HttpChatRepository(http),
     realtime,
+    reviews: new HttpReviewRepository(http),
+    support: new HttpSupportRepository(http),
     newKey: () => Crypto.randomUUID(),
   });
   setLocationSink((position) => http.put('/couriers/me/location', position));

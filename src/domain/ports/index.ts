@@ -1,5 +1,13 @@
 import type { CheckoutPreview, CheckoutRequest, PixCharge, PlacedOrder } from '../entities/Order';
 import type { ChatMessage, ChatPeer, ChatThread, OrderDetail } from '../entities/Tracking';
+import type {
+  IncidentType,
+  LocalPhoto,
+  OrderPage,
+  Review,
+  ReviewDraft,
+  Ticket,
+} from '../entities/Aftercare';
 import type { Address, AddressDraft, City, GeocodedPlace } from '../entities/Address';
 import type { AppMode } from '../entities/AppMode';
 import type { Cart } from '../entities/Cart';
@@ -163,6 +171,26 @@ export interface OrderRepository {
   detail(orderId: string): Promise<OrderDetail>;
   /** `POST /{id}/cancel`: antes do aceite cancela; depois abre um pedido à loja (RN 6.4). */
   cancel(orderId: string, reason: string): Promise<OrderDetail>;
+  /** `GET /customer/orders`: meus pedidos, do mais recente. */
+  list(page: number, size: number): Promise<OrderPage>;
+}
+
+/** Avaliação do pedido (RN 11). */
+export interface ReviewRepository {
+  /** `null` quando ainda não avaliou (404 da API). */
+  mine(orderId: string): Promise<Review | null>;
+  create(orderId: string, draft: ReviewDraft): Promise<Review>;
+}
+
+/** Ocorrências (RN 14), com fotos em multipart. */
+export interface SupportRepository {
+  open(
+    orderId: string,
+    type: IncidentType,
+    description: string,
+    photos: LocalPhoto[],
+  ): Promise<Ticket>;
+  mine(): Promise<Ticket[]>;
 }
 
 /** Chat do pedido com a loja ou com o entregador (RN 13). */

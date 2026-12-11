@@ -130,7 +130,7 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 
 ### Início e busca (Telas 2/13, RN 3, RN 4.3 e RN 5)
 
-- **Abas do cliente** (`src/app/cliente/`, `ClientTabs`): Início, Busca, Pedidos (lista ainda placeholder; o pedido aberto pelo push ou depois do checkout já é o acompanhamento) e Perfil (trocar modo, push e sair).
+- **Abas do cliente** (`src/app/cliente/`, `ClientTabs`): Início, Busca, Pedidos (meus pedidos, Telas 6/13) e Perfil (trocar modo, push e sair).
 - **Início:**
   - cabeçalho "Entregar em" com o endereço padrão (abre `/enderecos`);
   - atalho para a busca, categorias em chips e "Perto de você";
@@ -251,6 +251,34 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
   - ninguém vê telefone: a API manda só o primeiro nome de quem escreveu (RN 15);
   - conversa encerrada ou sem entregador: o campo some e a tela explica por quê.
 - **Mapa:** `AppMap` ganhou `markers`. Sem o módulo nativo (Expo Go, testes), o aviso lista os pontos em texto.
+
+### Avaliação, ocorrência, meus pedidos e pedir de novo (Telas 6/13, RN 11, RN 14 e RN 5)
+
+- **Rotas:**
+  - aba `/cliente/pedidos` (F3);
+  - `/avaliar/[id]` (F1);
+  - `/ocorrencia/[id]` (F2).
+  - O acompanhamento de um pedido entregue mostra os atalhos: "Avaliar pedido", "Abrir ocorrência" e "Pedir de novo".
+- **Meus pedidos** (`GET /customer/orders`):
+  - lista paginada de 20 em 20, com rolagem infinita e puxar para atualizar;
+  - status e data em cada pedido; tocar abre `/pedido/[id]` (acompanhamento ou detalhe);
+  - pedido terminado tem "Pedir de novo".
+- **Pedir de novo** (`reorder` em `cartSlice`, `reorderCart` no domínio):
+  - remonta a sacola com o cardápio de hoje e o preço atual (mesmas opções e observações);
+  - item esgotado, fora do cardápio ou com opção que sumiu fica de fora;
+  - a sacola abre com um aviso (`/sacola?notice=`) do que ficou de fora e do que mudou de preço;
+  - sacola de outra loja: o app pergunta antes de esvaziar.
+- **Avaliação** (RN 11, `POST` e `GET /customer/orders/{id}/review`):
+  - estrelas da loja e do entregador separadas (entregador só em pedido de entrega e opcional);
+  - chips de motivo, que mudam com a nota e entram no começo do comentário (a API guarda só texto);
+  - comentário opcional de até 1000 caracteres.
+  - Uma por pedido: já avaliado, a tela mostra a avaliação e a resposta da loja. `REVIEW_ALREADY_EXISTS` recarrega a avaliação.
+  - Prazo de 7 dias depois da entrega (o mesmo da API).
+- **Ocorrência** (RN 14, `POST /customer/support/tickets` em multipart):
+  - tipo (item faltando, pedido errado, não chegou, qualidade ou atraso, outro) e descrição;
+  - até 3 fotos da câmera ou da galeria (`expo-image-picker`, qualidade 0,6);
+  - só até 48 h depois da entrega (ou da devolução): depois disso o botão some e a tela explica. A API confere de novo (`SUPPORT_WINDOW_CLOSED`).
+- **HttpClient:** um corpo `FormData` vai sem `Content-Type`, e o fetch monta o boundary.
 
 ## Identidade do app
 

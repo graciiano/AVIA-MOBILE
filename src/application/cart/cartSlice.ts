@@ -8,6 +8,10 @@ import {
   type CartItem,
   type CartStore,
 } from '@/domain/entities/Cart';
+import { reorderCart, reorderNotice } from '@/domain/entities/Aftercare';
+import type { OrderDetail } from '@/domain/entities/Tracking';
+
+import { toErrorState, type ErrorState } from '../errors';
 
 import type { Dependencies } from '../dependencies';
 
@@ -100,3 +104,50 @@ export const refreshCart = createAsyncThunk<void, void, ThunkConfig>(
 );
 
 export const cartReducer = cartSlice.reducer;
+
+export type ReorderResult =
+  | { status: 'otherStore'; currentStore: string }
+  | { status: 'added'; notice: string | null }
+  | { status: 'nothing'; notice: string | null };
+
+/**
+ * "Pedir de novo" (RN 5): remonta a sacola com o cardápio de hoje. Item esgotado fica de fora
+ * e o aviso diz qual; preço que mudou também. Sacola de outra loja pede confirmação (`replace`).
+ */
+export const reorder = createAsyncThunk<
+  ReorderResult,
+  { order: OrderDetail; addressId?: string | null; replace?: boolean },
+  ThunkConfig & { rejectValue: ErrorState }
+>(
+  'cart/reorder',
+  async ({ order, addressId, replace }, { extra, dispatch, getState, rejectWithValue }) => {
+    await dispatch(hydrateCart());
+    const current = getState().cart.cart;
+    if (current && current.storeId !== order.storeId && !replace) {
+      return { status: 'otherStore', currentStore: current.storeName };
+    }
+    try {
+      const [menu, store] = await Promise.all([
+        extra.storefront.menu(order.storeId),
+        addressId ? extra.storefront.get(order.storeId, addressId).catch(() => null) : null,
+      ]);
+      const outcome = reorderCart(order, menu, {
+        storeId: order.storeId,
+        storeName: store?.name ?? order.storeName ?? 'Loja',
+        halfPizzaRule: store?.halfPizzaRule ?? null,
+      });
+      const notice = reorderNotice(outcome);
+      if (!outcome.cart) return { status: 'nothing', notice };
+      // Junta com o que já está na sacola da mesma loja.
+      const base = current && current.storeId === order.storeId ? current : null;
+      const merged = outcome.cart.items.reduce<Cart | null>(
+        (cart, { key: _key, ...item }) => addItem(cart, outcome.cart!, item),
+        base,
+      );
+      await dispatch(commit(merged));
+      return { status: 'added', notice };
+    } catch (error) {
+      return rejectWithValue(toErrorState(error));
+    }
+  },
+);

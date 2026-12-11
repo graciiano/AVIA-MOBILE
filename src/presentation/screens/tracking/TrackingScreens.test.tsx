@@ -39,9 +39,7 @@ describe('acompanhamento do pedido', () => {
 
   it('a loja aceita no painel e a tela muda para E2 sem recarregar; o cancelar some', async () => {
     const deps = await setup();
-    deps.setDetail(
-      anOrderDetail({ status: 'PREPARING', acceptedAt: '2026-12-11T12:02:00Z' }),
-    );
+    deps.setDetail(anOrderDetail({ status: 'PREPARING', acceptedAt: '2026-12-11T12:02:00Z' }));
     await act(async () =>
       deps.realtime.emit('/user/queue/orders/o1', { type: 'STATUS_CHANGED', to: 'PREPARING' }),
     );
