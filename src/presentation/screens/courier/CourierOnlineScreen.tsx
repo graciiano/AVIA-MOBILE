@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 
@@ -173,6 +174,11 @@ export function CourierOnlineScreen() {
           </>
         )}
 
+        <Button
+          title="Meus ganhos"
+          variant="secondary"
+          onPress={() => router.push('/entregador-ganhos')}
+        />
         <PushPrimerCard />
         {canSwitch ? (
           <Button

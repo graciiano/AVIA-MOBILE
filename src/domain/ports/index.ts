@@ -1,5 +1,6 @@
 import type { CheckoutPreview, CheckoutRequest, PixCharge, PlacedOrder } from '../entities/Order';
 import type { CurrentDelivery, Offer } from '../entities/Delivery';
+import type { Statement } from '../entities/Earnings';
 import type { ChatMessage, ChatPeer, ChatThread, OrderDetail } from '../entities/Tracking';
 import type {
   IncidentType,
@@ -263,6 +264,11 @@ export interface DeliveryRepository {
   ): Promise<CurrentDelivery>;
   reportIssue(deliveryId: string, reason: string): Promise<CurrentDelivery>;
   returnToStore(deliveryId: string, reason: string): Promise<void>;
+}
+
+/** Extrato do entregador (`/couriers/me/statement`, RN 8). Mais recentes primeiro; até 100 por página. */
+export interface EarningsRepository {
+  statement(page: number, size: number): Promise<Statement>;
 }
 
 /** Fotos tiradas pelo app no cache dele (nunca na galeria, RN 15). */

@@ -15,6 +15,7 @@ import { NetInfoConnectivity } from './network/NetInfoConnectivity';
 import { HttpCourierRepository } from './repositories/HttpCourierRepository';
 import { HttpPresenceRepository } from './repositories/HttpPresenceRepository';
 import { HttpDeliveryRepository } from './repositories/HttpDeliveryRepository';
+import { HttpEarningsRepository } from './repositories/HttpEarningsRepository';
 import { FilePhotoCache } from './storage/FilePhotoCache';
 import { ExpoPushMessaging } from './push/ExpoPushMessaging';
 import { HttpAddressRepository } from './repositories/HttpAddressRepository';
@@ -63,6 +64,7 @@ export function createAppStore() {
     photos: new FilePhotoCache(),
     presence: new HttpPresenceRepository(http),
     deliveries: new HttpDeliveryRepository(http),
+    earnings: new HttpEarningsRepository(http),
     connectivity: new NetInfoConnectivity(),
     newKey: () => Crypto.randomUUID(),
   });

@@ -77,6 +77,7 @@ export function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={guard.entregador}>
           <Stack.Screen name="entregador" />
+          <Stack.Screen name="entregador-ganhos" options={{ headerShown: true, title: 'Ganhos' }} />
         </Stack.Protected>
         <Stack.Protected guard={guard.loja}>
           <Stack.Screen name="loja" />
