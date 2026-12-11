@@ -1,3 +1,4 @@
+import type { Address, AddressDraft, City, GeocodedPlace } from '@/domain/entities/Address';
 import type { AppMode } from '@/domain/entities/AppMode';
 import type { Role, User } from '@/domain/entities/User';
 import type { AuthResult, PushData, PushPermission, Tokens } from '@/domain/ports';
@@ -23,6 +24,9 @@ export function fakeDependencies(
     tokens?: Tokens | null;
     user?: User;
     lastMode?: AppMode | null;
+    addresses?: Address[];
+    cities?: City[];
+    places?: GeocodedPlace[];
     pushPermission?: PushPermission;
     allowPush?: boolean;
     initialOpened?: PushData | null;
@@ -31,6 +35,8 @@ export function fakeDependencies(
   let tokens: Tokens | null = options.tokens ?? null;
   let lastMode: AppMode | null = options.lastMode ?? null;
   let pushToken: string | null = null;
+  let addresses: Address[] = options.addresses ?? [];
+  let nextId = 1;
   let permission: PushPermission = options.pushPermission ?? 'undetermined';
   const tokenListeners = new Set<(token: string) => void>();
   const openedListeners = new Set<(data: PushData) => void>();
@@ -105,6 +111,50 @@ export function fakeDependencies(
       start: jest.fn(async () => undefined),
       stop: jest.fn(async () => undefined),
     },
+    addresses: {
+      list: jest.fn(async () => addresses),
+      create: jest.fn(async (draft: AddressDraft, makeDefault: boolean) => {
+        const created: Address = { ...draft, id: `a${nextId++}`, isDefault: makeDefault };
+        addresses = [
+          ...addresses.map((a) => (makeDefault ? { ...a, isDefault: false } : a)),
+          created,
+        ];
+        return created;
+      }),
+      update: jest.fn(async (id: string, draft: AddressDraft) => {
+        const current = addresses.find((a) => a.id === id)!;
+        const updated = { ...current, ...draft };
+        addresses = addresses.map((a) => (a.id === id ? updated : a));
+        return updated;
+      }),
+      makeDefault: jest.fn(async (id: string) => {
+        addresses = addresses.map((a) => ({ ...a, isDefault: a.id === id }));
+        return addresses.find((a) => a.id === id)!;
+      }),
+      remove: jest.fn(async (id: string) => {
+        const removed = addresses.find((a) => a.id === id);
+        addresses = addresses.filter((a) => a.id !== id);
+        if (removed?.isDefault && addresses[0]) addresses[0] = { ...addresses[0], isDefault: true };
+      }),
+    },
+    cities: {
+      listActive: jest.fn(
+        async () => options.cities ?? [{ id: 'c1', name: 'Divinópolis', state: 'MG' }],
+      ),
+      requestCity: jest.fn(
+        async (_input: { name: string; email: string; city: string; state: string }) => undefined,
+      ),
+    },
+    geocoder: {
+      search: jest.fn(async (_query: string, _near?: unknown) => options.places ?? [aPlace()]),
+      reverse: jest.fn(async (_position: { latitude: number; longitude: number }) => aPlace()),
+    },
+    position: {
+      get: jest.fn(async (): Promise<{ latitude: number; longitude: number } | null> => ({
+        latitude: -20.14,
+        longitude: -44.88,
+      })),
+    },
     devices: {
       register: jest.fn(async (_token: string, _platform: 'ANDROID' | 'IOS') => undefined),
       unregister: jest.fn(async (_token: string) => undefined),
@@ -112,8 +162,37 @@ export function fakeDependencies(
   } satisfies Dependencies;
   return {
     ...deps,
-    current: () => ({ tokens, lastMode, pushToken }),
+    current: () => ({ tokens, lastMode, pushToken, addresses }),
     emitToken: (token: string) => tokenListeners.forEach((listener) => listener(token)),
     emitOpened: (data: PushData) => openedListeners.forEach((listener) => listener(data)),
   };
 }
+
+export const aPlace = (over: Partial<GeocodedPlace> = {}): GeocodedPlace => ({
+  street: 'Rua das Flores',
+  number: '120',
+  district: 'Centro',
+  zipCode: '35500-000',
+  city: 'Divinópolis',
+  state: 'MG',
+  latitude: -20.14,
+  longitude: -44.88,
+  description: 'Rua das Flores, 120 — Centro, Divinópolis',
+  ...over,
+});
+
+export const anAddress = (over: Partial<Address> = {}): Address => ({
+  id: 'a-casa',
+  cityId: 'c1',
+  label: 'Casa',
+  street: 'Rua das Flores',
+  number: '120',
+  complement: null,
+  district: 'Centro',
+  zipCode: null,
+  reference: null,
+  latitude: -20.14,
+  longitude: -44.88,
+  isDefault: true,
+  ...over,
+});

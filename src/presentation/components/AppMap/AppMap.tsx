@@ -23,10 +23,12 @@ export type AppMapProps = {
   center: [number, number];
   zoom?: number;
   children?: ReactNode;
+  /** Centro do mapa quando a pessoa para de arrastar ([longitude, latitude]). */
+  onCameraIdle?: (center: [number, number]) => void;
 };
 
 /** Mapa da Mapbox com o estilo claro ou escuro do tema. */
-export function AppMap({ center, zoom = 14, children }: AppMapProps) {
+export function AppMap({ center, zoom = 14, children, onCameraIdle }: AppMapProps) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const Mapbox = loadMapbox();
@@ -49,6 +51,7 @@ export function AppMap({ center, zoom = 14, children }: AppMapProps) {
       scaleBarEnabled={false}
       attributionEnabled
       logoEnabled
+      onMapIdle={(state) => onCameraIdle?.(state.properties.center as [number, number])}
     >
       <Camera centerCoordinate={center} zoomLevel={zoom} animationDuration={0} />
       {children}
