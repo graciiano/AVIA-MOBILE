@@ -11,6 +11,8 @@ import { ExpoCurrentPosition } from './location/ExpoCurrentPosition';
 import { ExpoLocationTracker, setLocationSink } from './location/ExpoLocationTracker';
 import { MapboxGeocoder } from './maps/MapboxGeocoder';
 import { NetInfoConnectivity } from './network/NetInfoConnectivity';
+import { HttpCourierRepository } from './repositories/HttpCourierRepository';
+import { FilePhotoCache } from './storage/FilePhotoCache';
 import { ExpoPushMessaging } from './push/ExpoPushMessaging';
 import { HttpAddressRepository } from './repositories/HttpAddressRepository';
 import { HttpAuthRepository } from './repositories/HttpAuthRepository';
@@ -54,6 +56,8 @@ export function createAppStore() {
     realtime,
     reviews: new HttpReviewRepository(http),
     support: new HttpSupportRepository(http),
+    couriers: new HttpCourierRepository(http),
+    photos: new FilePhotoCache(),
     connectivity: new NetInfoConnectivity(),
     newKey: () => Crypto.randomUUID(),
   });

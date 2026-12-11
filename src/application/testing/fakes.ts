@@ -9,6 +9,14 @@ import type {
   Ticket,
 } from '@/domain/entities/Aftercare';
 import type { Cart } from '@/domain/entities/Cart';
+import type {
+  Courier,
+  CourierDocument,
+  CourierDraft,
+  CourierStatus,
+  DocumentType,
+} from '@/domain/entities/Courier';
+import { draftToRequest, missingDocuments } from '@/domain/entities/Courier';
 import type { Menu, MenuProduct } from '@/domain/entities/Menu';
 import type {
   CheckoutPreview,
@@ -143,6 +151,9 @@ export function fakeDependencies(
     initialOpened?: PushData | null;
     /** Versão dos termos que a conta ainda não aceitou (RN 15). */
     termsPending?: string;
+    /** Cadastro de entregador já existente (`undefined`/`null`: ainda não se cadastrou). */
+    courier?: Courier | null;
+    courierDocuments?: CourierDocument[];
     online?: boolean;
   } = {},
 ) {
@@ -167,6 +178,29 @@ export function fakeDependencies(
   let termsPending = options.termsPending ?? null;
   let online = options.online ?? true;
   const connectivityListeners = new Set<(online: boolean) => void>();
+  let courier: Courier | null = options.courier ?? null;
+  let courierDocuments: CourierDocument[] = [...(options.courierDocuments ?? [])];
+  const editableCourier = () => {
+    if (!courier) throw new DomainError('NOT_FOUND', 'Você ainda não tem cadastro de entregador.');
+    if (courier.status !== 'PENDING' && courier.status !== 'REJECTED') {
+      throw new DomainError('COURIER_NOT_EDITABLE', 'Com o cadastro em análise, nada pode mudar.');
+    }
+    return courier;
+  };
+  const fromDraft = (draft: CourierDraft, base: Courier | null): Courier => {
+    const request = draftToRequest(draft);
+    return {
+      id: user.id,
+      status: base?.status ?? 'PENDING',
+      statusReason: base?.statusReason ?? null,
+      cityId: request.cityId,
+      vehicleType: request.vehicleType,
+      vehiclePlate: request.vehiclePlate,
+      cnhNumber: request.cnhNumber,
+      pixKeyType: request.pixKeyType,
+      pixKey: request.pixKey,
+    };
+  };
   const detailOf = (orderId: string) => {
     const detail = details.get(orderId);
     if (!detail) throw new DomainError('NOT_FOUND', 'Pedido não encontrado.');
@@ -255,6 +289,47 @@ export function fakeDependencies(
         }
       }),
     },
+    couriers: {
+      mine: jest.fn(async () => courier),
+      register: jest.fn(async (draft: CourierDraft) => {
+        if (courier) {
+          throw new DomainError(
+            'COURIER_ALREADY_REGISTERED',
+            'Você já tem cadastro de entregador.',
+          );
+        }
+        courier = fromDraft(draft, null);
+        user = { ...user, roles: [...user.roles, 'COURIER'] };
+        return courier;
+      }),
+      update: jest.fn(async (draft: CourierDraft) => {
+        courier = fromDraft(draft, editableCourier());
+        return courier;
+      }),
+      documents: jest.fn(async () => courierDocuments),
+      uploadDocument: jest.fn(async (type: DocumentType, _photo: { uri: string }) => {
+        editableCourier();
+        const document: CourierDocument = {
+          id: `doc-${courierDocuments.length + 1}`,
+          type,
+          status: 'PENDING',
+        };
+        courierDocuments = [...courierDocuments, document];
+        return document;
+      }),
+      deleteDocument: jest.fn(async (id: string) => {
+        editableCourier();
+        courierDocuments = courierDocuments.filter((document) => document.id !== id);
+      }),
+      submit: jest.fn(async () => {
+        const current = editableCourier();
+        const missing = missingDocuments(current.vehicleType, courierDocuments);
+        if (missing.length) throw new DomainError('COURIER_INCOMPLETE', 'Falta enviar documentos.');
+        courier = { ...current, status: 'IN_REVIEW', statusReason: null };
+        return courier;
+      }),
+    },
+    photos: { discard: jest.fn(async (_uri: string) => undefined) },
     connectivity: {
       subscribe: jest.fn((listener: (online: boolean) => void) => {
         connectivityListeners.add(listener);
@@ -506,6 +581,10 @@ export function fakeDependencies(
     /** Muda o status de um pedido como se a API tivesse mudado (Pix pago, expirado). */
     setOrderStatus: (orderId: string, status: PlacedOrder['status']) => {
       orders.set(orderId, { ...orders.get(orderId)!, status });
+    },
+    /** Operações aprova, reprova ou suspende o cadastro (backoffice web). */
+    setCourierStatus: (status: CourierStatus, reason: string | null = null) => {
+      if (courier) courier = { ...courier, status, statusReason: reason };
     },
     /** Liga ou desliga a internet como o NetInfo avisaria. */
     setOnline: (next: boolean) => {

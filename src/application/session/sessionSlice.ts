@@ -94,6 +94,12 @@ export const savePhone = createAsyncThunk<User, string, ThunkConfig & { rejectVa
   },
 );
 
+/** Lê a conta de novo (ex.: papel COURIER novo depois do cadastro de entregador). */
+export const reloadUser = createAsyncThunk<User, void, ThunkConfig>(
+  'session/reloadUser',
+  async (_, { extra }) => extra.session.me(),
+);
+
 /** Sair: tira o token de push e avisa a API (se der) e apaga tudo do aparelho. */
 export const signOut = createAsyncThunk<void, void, ThunkConfig>(
   'session/signOut',
@@ -253,6 +259,9 @@ const sessionSlice = createSlice({
       })
       .addCase(savePhone.fulfilled, (state, { payload }) => {
         state.user = payload;
+      })
+      .addCase(reloadUser.fulfilled, (state, { payload }) => {
+        if (state.status === 'authenticated') state.user = payload;
       })
       .addCase(signOut.fulfilled, ended)
       .addCase(signOut.rejected, ended);

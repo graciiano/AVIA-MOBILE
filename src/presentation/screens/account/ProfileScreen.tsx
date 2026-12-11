@@ -189,6 +189,13 @@ export function ProfileScreen() {
             variant="secondary"
             onPress={() => router.push('/enderecos')}
           />
+          {user.roles.includes('COURIER') ? null : (
+            <Button
+              title="Quero entregar com a AVIA"
+              variant="secondary"
+              onPress={() => router.push('/entregador-cadastro')}
+            />
+          )}
           {canSwitch ? (
             <Button
               title="Trocar modo"

@@ -70,6 +70,10 @@ export function RootNavigator() {
             name="enderecos/[id]"
             options={{ headerShown: true, title: 'Editar endereço' }}
           />
+          <Stack.Screen
+            name="entregador-cadastro"
+            options={{ headerShown: true, title: 'Cadastro de entregador' }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={guard.entregador}>
           <Stack.Screen name="entregador" />

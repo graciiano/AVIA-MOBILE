@@ -10,6 +10,7 @@ import type {
 } from '../entities/Aftercare';
 import type { Address, AddressDraft, City, GeocodedPlace } from '../entities/Address';
 import type { AppMode } from '../entities/AppMode';
+import type { Courier, CourierDocument, CourierDraft, DocumentType } from '../entities/Courier';
 import type { Cart } from '../entities/Cart';
 import type { Menu } from '../entities/Menu';
 import type { StoreDetail, StoreFilter, StorePage } from '../entities/Store';
@@ -210,6 +211,25 @@ export interface SupportRepository {
     photos: LocalPhoto[],
   ): Promise<Ticket>;
   mine(): Promise<Ticket[]>;
+}
+
+/** Cadastro do entregador (`/couriers/me`, RN 2.4). */
+export interface CourierRepository {
+  /** `null` quando a pessoa ainda não se cadastrou. */
+  mine(): Promise<Courier | null>;
+  /** Cria o cadastro e dá o papel COURIER à conta. */
+  register(draft: CourierDraft): Promise<Courier>;
+  update(draft: CourierDraft): Promise<Courier>;
+  documents(): Promise<CourierDocument[]>;
+  /** Multipart: `type` e `file`. */
+  uploadDocument(type: DocumentType, photo: LocalPhoto): Promise<CourierDocument>;
+  deleteDocument(id: string): Promise<void>;
+  submit(): Promise<Courier>;
+}
+
+/** Fotos tiradas pelo app no cache dele (nunca na galeria, RN 15). */
+export interface PhotoCache {
+  discard(uri: string): Promise<void>;
 }
 
 /** Chat do pedido com a loja ou com o entregador (RN 13). */
