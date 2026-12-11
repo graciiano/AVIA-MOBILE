@@ -5,6 +5,7 @@ import { ActivityIndicator, AppState, ScrollView, View } from 'react-native';
 import { loadReview } from '@/application/aftercare/aftercareSlice';
 import {
   selectAftercare,
+  selectConnectivity,
   selectTracking,
   useAppDispatch,
   useAppSelector,
@@ -66,11 +67,17 @@ export function OrderTrackingScreen() {
   const status = tracking.status[id];
   const review = useAppSelector(selectAftercare).reviews[id];
   const reorderState = useReorder();
+  const { reconnects } = useAppSelector(selectConnectivity);
   const [now, setNow] = useState(() => Date.now());
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // A internet voltou: o WebSocket reconecta sozinho, mas mudanças podem ter passado.
+  useEffect(() => {
+    if (reconnects > 0) dispatch(loadOrderDetail(id));
+  }, [dispatch, id, reconnects]);
 
   useEffect(() => {
     dispatch(loadOrderDetail(id));

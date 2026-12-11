@@ -11,6 +11,7 @@ import {
   selectStorefront,
   useAppDispatch,
   useAppSelector,
+  selectConnectivity,
 } from '@/application/store';
 import { STORE_CATEGORIES, type StoreCategory } from '@/domain/entities/Store';
 import { AppText, Button, Chip, Screen } from '@/presentation/components';
@@ -40,6 +41,8 @@ export function StoreHomeScreen() {
   const { status: addressStatus } = useAppSelector(selectAddresses);
   const feed = useAppSelector(selectStorefront).home;
   const [category, setCategory] = useState<StoreCategory | null>(null);
+  // A internet voltou: recarrega (Figma F5).
+  const { reconnects } = useAppSelector(selectConnectivity);
 
   useEffect(() => {
     dispatch(loadAddresses());
@@ -49,7 +52,7 @@ export function StoreHomeScreen() {
   const addressId = address?.id ?? null;
   useEffect(() => {
     if (addressId) dispatch(loadStores({ feed: 'home', filter: { category } }));
-  }, [dispatch, addressId, category]);
+  }, [dispatch, addressId, category, reconnects]);
 
   if (addressStatus === 'ready' && !address) {
     return (

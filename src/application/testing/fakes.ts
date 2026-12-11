@@ -141,6 +141,9 @@ export function fakeDependencies(
     pushPermission?: PushPermission;
     allowPush?: boolean;
     initialOpened?: PushData | null;
+    /** Versão dos termos que a conta ainda não aceitou (RN 15). */
+    termsPending?: string;
+    online?: boolean;
   } = {},
 ) {
   let tokens: Tokens | null = options.tokens ?? null;
@@ -161,6 +164,9 @@ export function fakeDependencies(
   const reviews = new Map<string, Review>(Object.entries(options.reviews ?? {}));
   const tickets: Ticket[] = [];
   const realtime = fakeRealtime();
+  let termsPending = options.termsPending ?? null;
+  let online = options.online ?? true;
+  const connectivityListeners = new Set<(online: boolean) => void>();
   const detailOf = (orderId: string) => {
     const detail = details.get(orderId);
     if (!detail) throw new DomainError('NOT_FOUND', 'Pedido não encontrado.');
@@ -219,6 +225,44 @@ export function fakeDependencies(
         return user;
       }),
       logout: jest.fn(async () => undefined),
+      termsStatus: jest.fn(async () => ({
+        currentVersion: termsPending ?? '1.0',
+        upToDate: termsPending === null,
+      })),
+      acceptTerms: jest.fn(async (version: string) => {
+        if (termsPending !== null && version !== termsPending) {
+          throw new DomainError('TERMS_VERSION_OUTDATED', 'Há uma versão mais nova dos termos.');
+        }
+        termsPending = null;
+        return { currentVersion: version, upToDate: true };
+      }),
+      linkGoogle: jest.fn(async (_idToken: string) => {
+        user = { ...user, googleLinked: true };
+      }),
+      unlinkGoogle: jest.fn(async () => {
+        if (user.email === null && !user.hasPassword) {
+          throw new DomainError('LAST_LOGIN_METHOD', 'É a única forma de entrar na sua conta.');
+        }
+        user = { ...user, googleLinked: false };
+      }),
+      exportData: jest.fn(async () => JSON.stringify({ name: user.name }, null, 2)),
+      deleteAccount: jest.fn(async () => {
+        if (user.roles.some((role) => role !== 'CUSTOMER')) {
+          throw new DomainError(
+            'ACCOUNT_HAS_OTHER_ROLES',
+            'Contas com outros perfis são excluídas pelo suporte.',
+          );
+        }
+      }),
+    },
+    connectivity: {
+      subscribe: jest.fn((listener: (online: boolean) => void) => {
+        connectivityListeners.add(listener);
+        listener(online);
+        return () => {
+          connectivityListeners.delete(listener);
+        };
+      }),
     },
     tokens: {
       load: jest.fn(async () => tokens),
@@ -462,6 +506,11 @@ export function fakeDependencies(
     /** Muda o status de um pedido como se a API tivesse mudado (Pix pago, expirado). */
     setOrderStatus: (orderId: string, status: PlacedOrder['status']) => {
       orders.set(orderId, { ...orders.get(orderId)!, status });
+    },
+    /** Liga ou desliga a internet como o NetInfo avisaria. */
+    setOnline: (next: boolean) => {
+      online = next;
+      connectivityListeners.forEach((listener) => listener(next));
     },
     emitToken: (token: string) => tokenListeners.forEach((listener) => listener(token)),
     emitOpened: (data: PushData) => openedListeners.forEach((listener) => listener(data)),

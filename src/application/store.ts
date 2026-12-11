@@ -7,6 +7,7 @@ import { aftercareReducer } from './aftercare/aftercareSlice';
 import { cartReducer } from './cart/cartSlice';
 import { catalogReducer } from './catalog/catalogSlice';
 import { checkoutReducer } from './checkout/checkoutSlice';
+import { connectivityReducer } from './connectivity/connectivitySlice';
 import { trackingReducer } from './tracking/trackingSlice';
 import { pushReducer } from './push/pushSlice';
 import { storefrontReducer } from './storefront/storefrontSlice';
@@ -25,6 +26,7 @@ export function makeStore(dependencies: Dependencies) {
       checkout: checkoutReducer,
       tracking: trackingReducer,
       aftercare: aftercareReducer,
+      connectivity: connectivityReducer,
     },
     middleware: (getDefault) => getDefault({ thunk: { extraArgument: dependencies } }),
   });
@@ -45,3 +47,4 @@ export const selectCart = (state: RootState) => state.cart.cart;
 export const selectCheckout = (state: RootState) => state.checkout;
 export const selectTracking = (state: RootState) => state.tracking;
 export const selectAftercare = (state: RootState) => state.aftercare;
+export const selectConnectivity = (state: RootState) => state.connectivity;

@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 
-import { sessionExpired } from '@/application/session/sessionSlice';
+import { checkTerms, sessionExpired } from '@/application/session/sessionSlice';
 import { makeStore } from '@/application/store';
 
 import { API_URL } from './config';
@@ -10,6 +10,7 @@ import { NativeGoogleIdentity } from './auth/NativeGoogleIdentity';
 import { ExpoCurrentPosition } from './location/ExpoCurrentPosition';
 import { ExpoLocationTracker, setLocationSink } from './location/ExpoLocationTracker';
 import { MapboxGeocoder } from './maps/MapboxGeocoder';
+import { NetInfoConnectivity } from './network/NetInfoConnectivity';
 import { ExpoPushMessaging } from './push/ExpoPushMessaging';
 import { HttpAddressRepository } from './repositories/HttpAddressRepository';
 import { HttpAuthRepository } from './repositories/HttpAuthRepository';
@@ -53,9 +54,11 @@ export function createAppStore() {
     realtime,
     reviews: new HttpReviewRepository(http),
     support: new HttpSupportRepository(http),
+    connectivity: new NetInfoConnectivity(),
     newKey: () => Crypto.randomUUID(),
   });
   setLocationSink((position) => http.put('/couriers/me/location', position));
+  http.onTermsOutdated = () => store.dispatch(checkTerms());
   http.onSessionExpired = () => {
     void realtime.stop();
     store.dispatch(sessionExpired());

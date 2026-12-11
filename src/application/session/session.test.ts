@@ -101,7 +101,7 @@ describe('sessão', () => {
 });
 
 describe('guardas de rota', () => {
-  const base = { user: null, mode: null } as const;
+  const base = { user: null, mode: null, termsVersion: null } as const;
 
   it('libera um grupo por vez conforme a sessão', () => {
     expect(routeGuards({ ...base, status: 'loading' })).toMatchObject({
@@ -113,13 +113,39 @@ describe('guardas de rota', () => {
       cliente: false,
     });
     expect(
-      routeGuards({ status: 'authenticated', user: aUser(['CUSTOMER']), mode: 'cliente' }),
+      routeGuards({
+        status: 'authenticated',
+        user: aUser(['CUSTOMER']),
+        mode: 'cliente',
+        termsVersion: null,
+      }),
     ).toMatchObject({ auth: false, cliente: true, loja: false, modeSelect: false, inMode: true });
     expect(
-      routeGuards({ status: 'authenticated', user: aUser(['CUSTOMER', 'COURIER']), mode: null }),
+      routeGuards({
+        status: 'authenticated',
+        user: aUser(['CUSTOMER', 'COURIER']),
+        mode: null,
+        termsVersion: null,
+      }),
     ).toMatchObject({ cliente: false, entregador: false, modeSelect: true, inMode: false });
     expect(
-      routeGuards({ status: 'authenticated', user: aUser(['INTERNAL_OPS']), mode: null }),
+      routeGuards({
+        status: 'authenticated',
+        user: aUser(['INTERNAL_OPS']),
+        mode: null,
+        termsVersion: null,
+      }),
     ).toMatchObject({ noAccess: true, modeSelect: false });
+  });
+
+  it('termos novos travam tudo até o aceite (RN 15)', () => {
+    expect(
+      routeGuards({
+        status: 'authenticated',
+        user: aUser(['CUSTOMER', 'COURIER']),
+        mode: 'cliente',
+        termsVersion: '2.0',
+      }),
+    ).toMatchObject({ terms: true, cliente: false, inMode: false, modeSelect: false });
   });
 });

@@ -36,6 +36,8 @@ export class HttpClient {
   private refreshing: Promise<boolean> | null = null;
   private readonly fetchFn: typeof fetch;
   onSessionExpired?: () => void;
+  /** Chamado quando a API responde TERMS_VERSION_OUTDATED numa chamada logada. */
+  onTermsOutdated?: () => void;
 
   constructor(private readonly options: HttpClientOptions) {
     this.fetchFn = options.fetch ?? ((...args) => fetch(...args));
@@ -91,11 +93,14 @@ export class HttpClient {
     }
 
     if (!response.ok) {
-      throw ApiError.fromProblem(
+      const error = ApiError.fromProblem(
         response.status,
         await readJson(response),
         response.headers.get('Retry-After'),
       );
+      // Termos novos (RN 15): o app abre o novo aceite, venha de qual chamada vier.
+      if (auth && error.code === 'TERMS_VERSION_OUTDATED') this.onTermsOutdated?.();
+      throw error;
     }
     if (response.status === 204) return undefined as T;
     return (await readJson(response)) as T;

@@ -20,10 +20,14 @@ export type RouteGuards = {
   modeSelect: boolean;
   /** Telas empilhadas sobre o modo ativo (ex.: o pedido aberto por uma notificação). */
   inMode: boolean;
+  /** Termos novos para aceitar (RN 15): até aceitar, só esta tela. */
+  terms: boolean;
 };
 
-export function routeGuards({ status, user, mode }: SessionState): RouteGuards {
-  const signedIn = status === 'authenticated' && user !== null;
+export function routeGuards({ status, user, mode, termsVersion }: SessionState): RouteGuards {
+  const authenticated = status === 'authenticated' && user !== null;
+  const terms = authenticated && termsVersion !== null;
+  const signedIn = authenticated && !terms;
   const modes = signedIn ? availableModes(user.roles) : [];
   return {
     loading: status === 'loading',
@@ -35,5 +39,6 @@ export function routeGuards({ status, user, mode }: SessionState): RouteGuards {
     noAccess: signedIn && modes.length === 0,
     modeSelect: signedIn && modes.length > 1 && mode === null,
     inMode: signedIn && mode !== null,
+    terms,
   };
 }
