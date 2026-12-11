@@ -2,6 +2,7 @@ import type { CheckoutPreview, CheckoutRequest, PixCharge, PlacedOrder } from '.
 import type { CurrentDelivery, Offer } from '../entities/Delivery';
 import type { Statement } from '../entities/Earnings';
 import type { Membership, StaffOrder } from '../entities/StaffOrder';
+import type { OperationStatus, StockProduct } from '../entities/StoreOperation';
 import type { ChatMessage, ChatPeer, ChatThread, OrderDetail } from '../entities/Tracking';
 import type {
   IncidentType,
@@ -283,6 +284,17 @@ export interface StoreOrderRepository {
   ready(storeId: string, orderId: string): Promise<StaffOrder>;
   /** Retirada no balcão: o cliente levou. */
   handOver(storeId: string, orderId: string): Promise<StaffOrder>;
+}
+
+/** Pausa e esgotados da loja (RN 4.3, RN 2.3). */
+export interface StoreOperationRepository {
+  status(storeId: string): Promise<OperationStatus>;
+  /** `minutes = null`: vale até retomar. */
+  pause(storeId: string, reason: string, minutes: number | null): Promise<OperationStatus>;
+  resume(storeId: string): Promise<OperationStatus>;
+  products(storeId: string): Promise<StockProduct[]>;
+  setProductAvailability(storeId: string, productId: string, available: boolean): Promise<void>;
+  setOptionAvailability(storeId: string, optionId: string, available: boolean): Promise<void>;
 }
 
 /** Alerta contínuo de pedido novo: som em loop e vibração (RN 13). */

@@ -392,6 +392,18 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
   - Decidir o pedido de cancelamento do cliente no app (hoje só no painel).
   - Teste em aparelho: alerta em menos de 2 s e som com a tela bloqueada.
 
+### Pausar a loja e esgotados (Telas 13, RN 2.3, RN 4.3)
+
+- **Situação**: `GET /store/stores/{id}/operation`, carregada com a fila. Fora do horário, a fila avisa que a loja não está recebendo pedidos.
+- **H6 · Pausar**: "Pausar loja" abre a escolha de motivo (Muito movimento, Falta de entregador ou "Outro", que pede texto) e de duração (15 min, 30 min, 1 hora ou até retomar). Envia `POST /pause {reason, minutes}`, com `minutes` nulo para "até retomar".
+  - Pausada, a fila mostra a faixa "Loja pausada" com o tempo restante, que se atualiza a cada 30 s, e o botão "Retomar pedidos" (`POST /resume`).
+  - A pausa com duração termina sozinha na API.
+- **H7 · Esgotados**: rota `loja-esgotados` (`StoreStockScreen`), aberta pelo botão "Esgotados" da fila.
+  - Lista os produtos (`GET /store/stores/{id}/menu/products`), cada um com suas opções e uma chave de disponível ou esgotado.
+  - A busca ignora acento e caixa e procura no produto e nas opções.
+  - A chave é otimista (`PUT .../products/{id}/availability` ou `.../options/{id}/availability`): muda na hora e volta como estava se a API recusar.
+- Estado em `application/storeStaff/storeOperationSlice.ts`, port `StoreOperationRepository`.
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.

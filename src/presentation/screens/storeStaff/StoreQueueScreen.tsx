@@ -1,7 +1,13 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { modeCleared, signOut } from '@/application/session/sessionSlice';
+import {
+  loadOperation,
+  pauseStore,
+  resumeStore,
+} from '@/application/storeStaff/storeOperationSlice';
 import {
   acceptOrder,
   handOverOrder,
@@ -18,6 +24,7 @@ import {
 import {
   selectConnectivity,
   selectSession,
+  selectStoreOperation,
   selectStoreOrders,
   useAppDispatch,
   useAppSelector,
@@ -37,6 +44,7 @@ import {
   type StaffOrder,
 } from '@/domain/entities/StaffOrder';
 import { formatMoney } from '@/domain/entities/Store';
+import { PAUSE_DURATIONS, PAUSE_REASONS, pauseLabel } from '@/domain/entities/StoreOperation';
 import { AppText, Button, Chip, Input, ListSkeleton, Screen } from '@/presentation/components';
 import { useThemedStyles } from '@/presentation/theme';
 
@@ -69,6 +77,7 @@ export function StoreQueueScreen() {
   useEffect(() => {
     if (!storeId) return;
     dispatch(loadStoreOrders());
+    dispatch(loadOperation());
     return dispatch(watchStoreOrders(storeId));
   }, [dispatch, storeId, reconnects]);
 
@@ -83,11 +92,12 @@ export function StoreQueueScreen() {
     [dispatch],
   );
 
+  const paused = useAppSelector(selectStoreOperation).operation?.paused ?? false;
   useEffect(() => {
-    if (!alerting) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    if (!alerting && !paused) return;
+    const timer = setInterval(() => setNow(Date.now()), alerting ? 1000 : 30_000);
     return () => clearInterval(timer);
-  }, [alerting]);
+  }, [alerting, paused]);
 
   if (queue.membershipsStatus === 'idle' || queue.membershipsStatus === 'loading') {
     return (
@@ -154,6 +164,8 @@ export function StoreQueueScreen() {
           ) : null}
         </View>
 
+        <OperationCard now={now} />
+
         {alerting ? (
           <View style={styles.alert} accessibilityRole="alert" accessibilityLiveRegion="assertive">
             <AppText variant="titleMd" color="onPrimaryContainer">
@@ -217,6 +229,109 @@ export function StoreQueueScreen() {
 
       {open ? <OrderDetail order={open} onClose={() => setOpenId(null)} /> : null}
     </Screen>
+  );
+}
+
+/** H6/H7: pausar com motivo e duração, faixa de pausada com "Retomar" e atalho para esgotados. */
+function OperationCard({ now }: { now: number }) {
+  const dispatch = useAppDispatch();
+  const styles = useThemedStyles(makeStyles);
+  const { operation, operationBusy, error } = useAppSelector(selectStoreOperation);
+  const [choosing, setChoosing] = useState(false);
+  const [reason, setReason] = useState<string>(PAUSE_REASONS[0]);
+  const [other, setOther] = useState('');
+  const [minutes, setMinutes] = useState<number | null>(30);
+  const finalReason = reason === 'Outro' ? other.trim() : reason;
+
+  return (
+    <View style={styles.section}>
+      {operation?.paused ? (
+        <View style={styles.alert} accessibilityRole="alert">
+          <AppText variant="titleMd" color="onPrimaryContainer">
+            Loja pausada
+          </AppText>
+          <AppText variant="bodyMd" color="onPrimaryContainer">
+            {pauseLabel(operation, now)}
+            {operation.pauseReason ? ` · ${operation.pauseReason}` : ''}
+          </AppText>
+          <Button
+            title="Retomar pedidos"
+            loading={operationBusy}
+            onPress={() => dispatch(resumeStore())}
+          />
+        </View>
+      ) : operation && !operation.open ? (
+        <AppText variant="bodyMd" color="onSurfaceVariant">
+          Fora do horário: a loja não está recebendo pedidos agora.
+        </AppText>
+      ) : null}
+      {error ? (
+        <AppText variant="bodyMd" color="error" accessibilityLiveRegion="polite">
+          {error.message}
+        </AppText>
+      ) : null}
+      <View style={styles.chips}>
+        {operation && !operation.paused ? (
+          <Button title="Pausar loja" variant="secondary" onPress={() => setChoosing(true)} />
+        ) : null}
+        <Button
+          title="Esgotados"
+          variant="secondary"
+          onPress={() => router.push('/loja-esgotados')}
+        />
+      </View>
+
+      {choosing ? (
+        <Modal visible animationType="slide" onRequestClose={() => setChoosing(false)}>
+          <ScrollView style={styles.sheet} contentContainerStyle={styles.content}>
+            <AppText accessibilityRole="header" variant="headlineMd">
+              Pausar pedidos
+            </AppText>
+            <AppText variant="bodyMd" color="onSurfaceVariant">
+              A loja some da vitrine dos clientes enquanto estiver pausada. Os pedidos em andamento
+              continuam.
+            </AppText>
+            <AppText variant="titleMd">Motivo</AppText>
+            <View style={styles.chips}>
+              {PAUSE_REASONS.map((option) => (
+                <Chip
+                  key={option}
+                  role="radio"
+                  label={option}
+                  selected={reason === option}
+                  onPress={() => setReason(option)}
+                />
+              ))}
+            </View>
+            {reason === 'Outro' ? (
+              <Input label="Qual o motivo?" value={other} onChangeText={setOther} maxLength={200} />
+            ) : null}
+            <AppText variant="titleMd">Por quanto tempo</AppText>
+            <View style={styles.chips}>
+              {PAUSE_DURATIONS.map((option) => (
+                <Chip
+                  key={option.label}
+                  role="radio"
+                  label={option.label}
+                  selected={minutes === option.minutes}
+                  onPress={() => setMinutes(option.minutes)}
+                />
+              ))}
+            </View>
+            <Button
+              title="Pausar agora"
+              disabled={!finalReason}
+              loading={operationBusy}
+              onPress={async () => {
+                const result = await dispatch(pauseStore({ reason: finalReason, minutes }));
+                if (pauseStore.fulfilled.match(result)) setChoosing(false);
+              }}
+            />
+            <Button title="Cancelar" variant="ghost" onPress={() => setChoosing(false)} />
+          </ScrollView>
+        </Modal>
+      ) : null}
+    </View>
   );
 }
 
