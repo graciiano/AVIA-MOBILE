@@ -1,3 +1,5 @@
+import * as Crypto from 'expo-crypto';
+
 import { sessionExpired } from '@/application/session/sessionSlice';
 import { makeStore } from '@/application/store';
 
@@ -12,6 +14,7 @@ import { HttpAddressRepository } from './repositories/HttpAddressRepository';
 import { HttpAuthRepository } from './repositories/HttpAuthRepository';
 import { HttpCityRepository } from './repositories/HttpCityRepository';
 import { HttpDeviceRepository } from './repositories/HttpDeviceRepository';
+import { HttpOrderRepository } from './repositories/HttpOrderRepository';
 import { HttpSessionRepository } from './repositories/HttpSessionRepository';
 import { HttpStorefrontRepository } from './repositories/HttpStorefrontRepository';
 import { AsyncCartStorage } from './storage/AsyncCartStorage';
@@ -37,6 +40,8 @@ export function createAppStore() {
     position: new ExpoCurrentPosition(),
     storefront: new HttpStorefrontRepository(http),
     cartStorage: new AsyncCartStorage(),
+    orders: new HttpOrderRepository(http),
+    newKey: () => Crypto.randomUUID(),
   });
   setLocationSink((position) => http.put('/couriers/me/location', position));
   http.onSessionExpired = () => store.dispatch(sessionExpired());

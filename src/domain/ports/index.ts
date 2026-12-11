@@ -1,3 +1,4 @@
+import type { CheckoutPreview, CheckoutRequest, PixCharge, PlacedOrder } from '../entities/Order';
 import type { Address, AddressDraft, City, GeocodedPlace } from '../entities/Address';
 import type { AppMode } from '../entities/AppMode';
 import type { Cart } from '../entities/Cart';
@@ -27,6 +28,8 @@ export interface PreferenceStore {
 /** Conta logada. */
 export interface SessionRepository {
   me(): Promise<User>;
+  /** `PUT /me/phone`: telefone de contato, exigido para pedir (RN 2.0). */
+  updatePhone(phone: string): Promise<User>;
   /** Encerra a sessão deste aparelho na API. Idempotente. */
   logout(): Promise<void>;
 }
@@ -142,4 +145,17 @@ export interface StorefrontRepository {
 export interface CartStorage {
   load(): Promise<Cart | null>;
   save(cart: Cart | null): Promise<void>;
+}
+
+/** Pedidos do cliente (`/api/v1/customer/orders`, RN 6, RN 7). */
+export interface OrderRepository {
+  /** `POST /preview`: mesmas validações e valores do checkout, sem criar o pedido. */
+  preview(request: CheckoutRequest): Promise<CheckoutPreview>;
+  /** `POST` com `Idempotency-Key`: a mesma chave devolve o mesmo pedido. */
+  place(request: CheckoutRequest, idempotencyKey: string): Promise<PlacedOrder>;
+  get(orderId: string): Promise<PlacedOrder>;
+  /** `GET /{id}/pix` (Pix de desenvolvimento até o provedor de pagamentos). */
+  pix(orderId: string): Promise<PixCharge>;
+  /** `POST /{id}/confirm-payment`: confirmação falsa, só no modo de desenvolvimento da API. */
+  confirmPayment(orderId: string): Promise<PlacedOrder>;
 }

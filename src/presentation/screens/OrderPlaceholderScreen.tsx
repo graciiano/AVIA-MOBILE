@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
+import { selectCheckout, useAppSelector } from '@/application/store';
 import { AppText, Screen } from '@/presentation/components';
 
 /**
@@ -8,6 +9,22 @@ import { AppText, Screen } from '@/presentation/components';
  */
 export function OrderPlaceholderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const placed = useAppSelector(selectCheckout).order;
+  if (placed?.id === id) {
+    return (
+      <Screen centered>
+        <AppText accessibilityRole="header" variant="headlineLg">
+          Pedido enviado
+        </AppText>
+        <AppText variant="bodyLg" color="onSurfaceVariant">
+          {placed.code} · {placed.storeName ?? ''}: agora é com a loja.
+          {placed.estimatedMinMinutes != null
+            ? ` Chega em ${placed.estimatedMinMinutes}–${placed.estimatedMaxMinutes} min.`
+            : ''}
+        </AppText>
+      </Screen>
+    );
+  }
   return (
     <Screen centered>
       <AppText accessibilityRole="header" variant="headlineLg">

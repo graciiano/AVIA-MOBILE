@@ -9,6 +9,7 @@ import type {
   GoogleIdentity,
   StorefrontRepository,
   LocationTracker,
+  OrderRepository,
   PreferenceStore,
   PushMessaging,
   SessionRepository,
@@ -31,4 +32,7 @@ export type Dependencies = {
   position: CurrentPosition;
   storefront: StorefrontRepository;
   cartStorage: CartStorage;
+  orders: OrderRepository;
+  /** Chave aleatória (idempotência do checkout). */
+  newKey: () => string;
 };

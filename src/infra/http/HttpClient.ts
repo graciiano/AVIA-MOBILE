@@ -9,6 +9,8 @@ export type RequestOptions = {
   body?: unknown;
   /** Manda o `Authorization: Bearer`. Padrão: sim. */
   auth?: boolean;
+  /** Headers extras (ex.: `Idempotency-Key`). */
+  headers?: Record<string, string>;
 };
 
 export type HttpClientOptions = {
@@ -57,24 +59,34 @@ export class HttpClient {
   }
 
   /** Faz a chamada e devolve o corpo; erros saem como `DomainError`. */
-  async request<T>(method: Method, path: string, { body, auth = true }: RequestOptions = {}) {
+  async request<T>(
+    method: Method,
+    path: string,
+    { body, auth = true, headers }: RequestOptions = {},
+  ) {
     try {
-      return await this.send<T>(method, path, body, auth);
+      return await this.send<T>(method, path, body, auth, headers);
     } catch (error) {
       throw toDomainError(error);
     }
   }
 
-  private async send<T>(method: Method, path: string, body: unknown, auth: boolean): Promise<T> {
+  private async send<T>(
+    method: Method,
+    path: string,
+    body: unknown,
+    auth: boolean,
+    extra?: Record<string, string>,
+  ): Promise<T> {
     const usedToken = auth ? ((await this.options.tokens.load())?.accessToken ?? null) : null;
-    let response = await this.call(method, path, body, usedToken);
+    let response = await this.call(method, path, body, usedToken, extra);
 
     if (response.status === 401 && usedToken) {
       const current = (await this.options.tokens.load())?.accessToken ?? null;
       const renewed = current && current !== usedToken ? true : await this.refresh();
       if (renewed) {
         const fresh = (await this.options.tokens.load())?.accessToken ?? null;
-        response = await this.call(method, path, body, fresh);
+        response = await this.call(method, path, body, fresh, extra);
       }
     }
 
@@ -89,8 +101,14 @@ export class HttpClient {
     return (await readJson(response)) as T;
   }
 
-  private call(method: Method, path: string, body: unknown, accessToken: string | null) {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+  private call(
+    method: Method,
+    path: string,
+    body: unknown,
+    accessToken: string | null,
+    extra?: Record<string, string>,
+  ) {
+    const headers: Record<string, string> = { ...extra, Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     return this.fetchFn(`${this.options.baseUrl}/api/v1${path}`, {
