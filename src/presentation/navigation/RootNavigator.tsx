@@ -134,7 +134,6 @@ function usePush(signedIn: boolean, mode: ReturnType<typeof selectSession>['mode
         if (route) router.push(route as Href);
       }),
     )
-      .unwrap()
       .then((unsubscribe) => {
         if (cancelled) unsubscribe();
         else stop = unsubscribe;

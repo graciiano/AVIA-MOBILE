@@ -84,6 +84,20 @@ describe('EmailLoginScreen', () => {
     expect(screen.getByRole('button', { name: 'Aguarde 120 s' })).toBeDisabled();
   });
 
+  it('429 do reenvio (< 1 min): o código anterior já está no e-mail, então vai para a digitação', async () => {
+    const deps = fakeDependencies();
+    deps.auth.requestEmailCode.mockRejectedValueOnce(
+      new DomainError('RATE_LIMITED', 'Muitas tentativas. Tente de novo em 45 s.', 45),
+    );
+    const { user } = await setup(deps);
+    await askCode(user);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Já enviamos um código para este e-mail há pouco. Use o último que chegou.',
+    );
+    expect(screen.queryByLabelText('E-mail')).toBeNull();
+  });
+
   it('422: pede cadastro e reenvia o mesmo código com nome, telefone e termos', async () => {
     const deps = fakeDependencies({ user: aUser(['CUSTOMER']) });
     deps.auth.verifyEmailCode.mockRejectedValueOnce(

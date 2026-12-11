@@ -58,7 +58,7 @@ describe('push', () => {
     const deps = fakeDependencies({ tokens, initialOpened: { orderId: 'o-1' } });
     const store = makeStore(deps);
     const opened: unknown[] = [];
-    const stop = await store.dispatch(listenPush((data) => opened.push(data))).unwrap();
+    const stop = await store.dispatch(listenPush((data) => opened.push(data)));
     deps.emitOpened({ orderId: 'o-2' });
     deps.emitToken('fcm-2');
     await new Promise((resolve) => setImmediate(resolve));
