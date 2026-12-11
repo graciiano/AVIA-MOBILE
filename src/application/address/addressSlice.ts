@@ -150,6 +150,20 @@ export const placeAt = createAsyncThunk<GeocodedPlace | null, GeoPosition, Thunk
   async (position, { extra }) => extra.geocoder.reverse(position).catch(() => null),
 );
 
+/**
+ * Endereço digitado à mão: acha o ponto no mapa (a API exige latitude e longitude). Devolve
+ * `null` se o geocodificador não reconhecer a rua.
+ */
+export const locateTyped = createAsyncThunk<
+  GeoPosition | null,
+  { street: string; number: string; district: string; city: City },
+  ThunkConfig
+>('addresses/locateTyped', async ({ street, number, district, city }, { extra }) => {
+  const query = `${street}, ${number} - ${district}, ${city.name} - ${city.state}`;
+  const [first] = await extra.geocoder.search(query).catch(() => []);
+  return first ? { latitude: first.latitude, longitude: first.longitude } : null;
+});
+
 export type LocateResult =
   { status: 'found'; place: GeocodedPlace } | { status: 'denied' } | { status: 'notFound' };
 
