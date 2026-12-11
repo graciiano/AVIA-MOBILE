@@ -355,6 +355,17 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
   - Chat com o cliente e ligação pela central (não há central telefônica).
   - Som próprio da oferta com o app aberto (hoje só vibra; o push toca o som do canal).
 
+### Ganhos e extrato (Telas 11/13, RN 8)
+
+- **Rota**: `entregador-ganhos` (`CourierEarningsScreen`), aberta por "Meus ganhos" no início do entregador.
+- **Dados**: `GET /couriers/me/statement`, com os lançamentos mais recentes primeiro e até 100 por página.
+  - `loadEarnings` busca páginas até passar do começo do mês (ou da semana, quando ela começou no mês anterior), com teto de 5 páginas.
+- **Totais** (`domain/entities/Earnings.ts`): hoje, semana (começa na segunda) e mês, no fuso do aparelho.
+  - Ganhos = corridas (`DELIVERY_FEE`) + gorjetas (`TIP`, 100% do entregador) + ajustes e estornos.
+  - O dinheiro recebido dos clientes (`CASH_COLLECTED`) aparece à parte.
+- **Saldo**: positivo é "A receber"; negativo é "A repassar à AVIA" (dinheiro recebido acima do que há a receber). O repasse sai no fechamento semanal.
+- **Pendente**: data do próximo repasse (a API ainda não expõe o ciclo).
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.

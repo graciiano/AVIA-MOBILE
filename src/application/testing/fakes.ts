@@ -1,5 +1,6 @@
 import { DomainError } from '@/domain/errors/DomainError';
 import type { CurrentDelivery, Offer } from '@/domain/entities/Delivery';
+import type { LedgerEntry, Statement } from '@/domain/entities/Earnings';
 import type { Address, AddressDraft, City, GeocodedPlace } from '@/domain/entities/Address';
 import type { AppMode } from '@/domain/entities/AppMode';
 import type {
@@ -169,6 +170,8 @@ export function fakeDependencies(
     delivery?: CurrentDelivery | null;
     /** Código certo da entrega (padrão 1234). */
     deliveryCode?: string;
+    /** Extrato do entregador (mais recentes primeiro). */
+    statement?: { balance: number; entries: LedgerEntry[] };
   } = {},
 ) {
   let tokens: Tokens | null = options.tokens ?? null;
@@ -446,6 +449,16 @@ export function fakeDependencies(
       goOffline: jest.fn(async () => {
         presence = { ...presence, online: false };
         return presence;
+      }),
+    },
+    earnings: {
+      statement: jest.fn(async (page: number, size: number): Promise<Statement> => {
+        const entries = options.statement?.entries ?? [];
+        return {
+          balance: options.statement?.balance ?? 0,
+          entries: entries.slice(page * size, (page + 1) * size),
+          total: entries.length,
+        };
       }),
     },
     deliveries: {
