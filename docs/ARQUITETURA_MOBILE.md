@@ -80,7 +80,14 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - E-mail + código (RN 2.0): `entrar/email` pede o código (`POST /auth/email/code`), respeita o `resendIn` e o `Retry-After` (429) com contagem e entra com 6 dígitos (`textContentType="oneTimeCode"`).
 - Primeiro acesso: o 422 `SIGNUP_DATA_REQUIRED` abre o cadastro (nome, celular com máscara, aceite dos termos) e o **mesmo código** é reenviado com os dados. O telefone é validado no app com a mesma regra da API (`PhoneNumbers`).
 - Versão dos termos em `EXPO_PUBLIC_TERMS_VERSION` (igual ao `TERMS_VERSION` da API); link opcional em `EXPO_PUBLIC_TERMS_URL`.
-- Ao abrir a sessão, as guardas levam ao modo (ou ao seletor). Google entra com o development build (Infra 3/8).
+- Ao abrir a sessão, as guardas levam ao modo (ou ao seletor).
+- **Google:**
+  - `@react-native-google-signin/google-signin` atrás da porta `GoogleIdentity` (`NativeGoogleIdentity`): Credential Manager no Android, Google Sign-In no iOS;
+  - o ID token vai para `POST /auth/google` com o `deviceId`. O `webClientId` é a audiência que a API valida, e o `iosClientId` muda por variante;
+  - conta nova: o 422 `SIGNUP_DATA_REQUIRED` mostra o aceite dos termos nas boas-vindas e chama de novo com `termsVersion`, usando `signInSilently` (sem abrir o seletor de novo);
+  - sem o módulo nativo (Expo Go) ou sem Play Services: erro `GOOGLE_UNAVAILABLE` com explicação, e o e-mail segue disponível;
+  - o plugin entra no `app.config.ts` só com `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (esquema de URL = client id ao contrário). Sair também desconecta a conta Google do app;
+  - o telefone de contato de quem entrou pelo Google (`canPlaceOrders=false`) é pedido antes do primeiro pedido, no checkout (Telas 4/13).
 
 ### Push (Infra 5/8)
 
