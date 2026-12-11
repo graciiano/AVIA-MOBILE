@@ -5,6 +5,7 @@ import { makeStore } from '@/application/store';
 
 import { API_URL } from './config';
 import { HttpClient } from './http/HttpClient';
+import { createStompGateway, websocketUrl } from './realtime/StompRealtimeGateway';
 import { NativeGoogleIdentity } from './auth/NativeGoogleIdentity';
 import { ExpoCurrentPosition } from './location/ExpoCurrentPosition';
 import { ExpoLocationTracker, setLocationSink } from './location/ExpoLocationTracker';
@@ -12,6 +13,7 @@ import { MapboxGeocoder } from './maps/MapboxGeocoder';
 import { ExpoPushMessaging } from './push/ExpoPushMessaging';
 import { HttpAddressRepository } from './repositories/HttpAddressRepository';
 import { HttpAuthRepository } from './repositories/HttpAuthRepository';
+import { HttpChatRepository } from './repositories/HttpChatRepository';
 import { HttpCityRepository } from './repositories/HttpCityRepository';
 import { HttpDeviceRepository } from './repositories/HttpDeviceRepository';
 import { HttpOrderRepository } from './repositories/HttpOrderRepository';
@@ -25,6 +27,10 @@ export function createAppStore() {
   const tokens = new SecureTokenStore();
   const deviceId = createDeviceId();
   const http = new HttpClient({ baseUrl: API_URL, tokens, deviceId });
+  const realtime = createStompGateway({
+    url: websocketUrl(API_URL),
+    getAuthorization: () => bearer(tokens, http),
+  });
   const store = makeStore({
     auth: new HttpAuthRepository(http, deviceId),
     tokens,
@@ -41,9 +47,35 @@ export function createAppStore() {
     storefront: new HttpStorefrontRepository(http),
     cartStorage: new AsyncCartStorage(),
     orders: new HttpOrderRepository(http),
+    chat: new HttpChatRepository(http),
+    realtime,
     newKey: () => Crypto.randomUUID(),
   });
   setLocationSink((position) => http.put('/couriers/me/location', position));
-  http.onSessionExpired = () => store.dispatch(sessionExpired());
+  http.onSessionExpired = () => {
+    void realtime.stop();
+    store.dispatch(sessionExpired());
+  };
   return store;
+}
+
+/** Segundos até o `exp` do JWT (só lê o payload; quem valida é o back). */
+function secondsToExpire(jwt: string): number {
+  try {
+    const payload = JSON.parse(atob(jwt.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as {
+      exp?: number;
+    };
+    return payload.exp ? payload.exp - Date.now() / 1000 : Infinity;
+  } catch {
+    return 0;
+  }
+}
+
+/** Bearer para o CONNECT do STOMP: troca o token antes se ele está para vencer. */
+async function bearer(tokens: SecureTokenStore, http: HttpClient): Promise<string | null> {
+  let stored = await tokens.load();
+  if (stored && secondsToExpire(stored.accessToken) < 30 && (await http.refresh())) {
+    stored = await tokens.load();
+  }
+  return stored ? `Bearer ${stored.accessToken}` : null;
 }

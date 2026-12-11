@@ -6,6 +6,7 @@ import { addressReducer } from './address/addressSlice';
 import { cartReducer } from './cart/cartSlice';
 import { catalogReducer } from './catalog/catalogSlice';
 import { checkoutReducer } from './checkout/checkoutSlice';
+import { trackingReducer } from './tracking/trackingSlice';
 import { pushReducer } from './push/pushSlice';
 import { storefrontReducer } from './storefront/storefrontSlice';
 import { sessionReducer } from './session/sessionSlice';
@@ -21,6 +22,7 @@ export function makeStore(dependencies: Dependencies) {
       catalog: catalogReducer,
       cart: cartReducer,
       checkout: checkoutReducer,
+      tracking: trackingReducer,
     },
     middleware: (getDefault) => getDefault({ thunk: { extraArgument: dependencies } }),
   });
@@ -39,3 +41,4 @@ export const selectStorefront = (state: RootState) => state.storefront;
 export const selectCatalog = (state: RootState) => state.catalog;
 export const selectCart = (state: RootState) => state.cart.cart;
 export const selectCheckout = (state: RootState) => state.checkout;
+export const selectTracking = (state: RootState) => state.tracking;

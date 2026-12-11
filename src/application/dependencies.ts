@@ -2,6 +2,7 @@ import type {
   AddressRepository,
   AuthRepository,
   CartStorage,
+  ChatRepository,
   CityRepository,
   CurrentPosition,
   Geocoder,
@@ -12,6 +13,7 @@ import type {
   OrderRepository,
   PreferenceStore,
   PushMessaging,
+  RealtimeGateway,
   SessionRepository,
   TokenStore,
 } from '@/domain/ports';
@@ -33,6 +35,8 @@ export type Dependencies = {
   storefront: StorefrontRepository;
   cartStorage: CartStorage;
   orders: OrderRepository;
+  chat: ChatRepository;
+  realtime: RealtimeGateway;
   /** Chave aleatória (idempotência do checkout). */
   newKey: () => string;
 };

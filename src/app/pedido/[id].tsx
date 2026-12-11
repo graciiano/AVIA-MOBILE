@@ -1,3 +1,3 @@
-import { OrderPlaceholderScreen } from '@/presentation/screens/OrderPlaceholderScreen';
+import { OrderTrackingScreen } from '@/presentation/screens/tracking/OrderTrackingScreen';
 
-export default OrderPlaceholderScreen;
+export default OrderTrackingScreen;

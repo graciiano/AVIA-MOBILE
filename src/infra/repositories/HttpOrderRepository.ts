@@ -4,13 +4,14 @@ import type {
   PixCharge,
   PlacedOrder,
 } from '@/domain/entities/Order';
+import type { OrderDetail } from '@/domain/entities/Tracking';
 import type { OrderRepository } from '@/domain/ports';
 
 import type { HttpClient } from '../http/HttpClient';
 
 const BASE = '/customer/orders';
 
-/** O `OrderResponse` da API tem muito mais; o app usa isto até o acompanhamento (Telas 5/13). */
+/** Resumo do pedido para o checkout e o Pix. */
 const toOrder = (dto: PlacedOrder): PlacedOrder => ({
   id: dto.id,
   code: dto.code,
@@ -49,4 +50,71 @@ export class HttpOrderRepository implements OrderRepository {
   async confirmPayment(orderId: string): Promise<PlacedOrder> {
     return toOrder(await this.http.post<PlacedOrder>(`${BASE}/${orderId}/confirm-payment`));
   }
+
+  async detail(orderId: string): Promise<OrderDetail> {
+    return toDetail(await this.http.get<OrderDetailDto>(`${BASE}/${orderId}`));
+  }
+
+  async cancel(orderId: string, reason: string): Promise<OrderDetail> {
+    return toDetail(await this.http.post<OrderDetailDto>(`${BASE}/${orderId}/cancel`, { reason }));
+  }
 }
+
+type OrderDetailDto = Omit<OrderDetail, 'history' | 'deliveryAddress'> & {
+  deliveryAddress: (OrderDetail['deliveryAddress'] & Record<string, unknown>) | null;
+  history: (OrderDetail['history'][number] & Record<string, unknown>)[] | null;
+};
+
+/** Só o que o app mostra: o `OrderResponse` também traz telefone e dados que a tela não usa. */
+const toDetail = (dto: OrderDetailDto): OrderDetail => ({
+  id: dto.id,
+  code: dto.code,
+  status: dto.status,
+  storeId: dto.storeId,
+  storeName: dto.storeName,
+  type: dto.type,
+  deliveryAddress: dto.deliveryAddress
+    ? {
+        label: dto.deliveryAddress.label,
+        street: dto.deliveryAddress.street,
+        number: dto.deliveryAddress.number,
+        district: dto.deliveryAddress.district,
+        latitude: dto.deliveryAddress.latitude,
+        longitude: dto.deliveryAddress.longitude,
+      }
+    : null,
+  items: (dto.items ?? []).map((item) => ({
+    productId: item.productId,
+    name: item.name,
+    quantity: item.quantity,
+    total: item.total,
+    notes: item.notes,
+  })),
+  subtotal: dto.subtotal,
+  discount: dto.discount,
+  deliveryFee: dto.deliveryFee,
+  serviceFee: dto.serviceFee,
+  tip: dto.tip,
+  total: dto.total,
+  paymentMethod: dto.paymentMethod,
+  changeFor: dto.changeFor,
+  estimatedMinMinutes: dto.estimatedMinMinutes,
+  estimatedMaxMinutes: dto.estimatedMaxMinutes,
+  deliveryCode: dto.deliveryCode,
+  createdAt: dto.createdAt,
+  placedAt: dto.placedAt,
+  acceptedAt: dto.acceptedAt,
+  readyAt: dto.readyAt,
+  deliveredAt: dto.deliveredAt,
+  canceledAt: dto.canceledAt,
+  canceledBy: dto.canceledBy,
+  cancelReason: dto.cancelReason,
+  cancellationRequest: dto.cancellationRequest
+    ? {
+        status: dto.cancellationRequest.status,
+        reason: dto.cancellationRequest.reason,
+        decisionNote: dto.cancellationRequest.decisionNote,
+      }
+    : null,
+  history: (dto.history ?? []).map((change) => ({ from: change.from, to: change.to, at: change.at })),
+});

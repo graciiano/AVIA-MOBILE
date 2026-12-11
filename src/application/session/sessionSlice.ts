@@ -82,6 +82,8 @@ export const signOut = createAsyncThunk<void, void, ThunkConfig>(
   'session/signOut',
   async (_, { extra }) => {
     await unregisterPush(extra).catch(() => undefined);
+    // O WebSocket é do usuário que saiu: a próxima conexão vai com o token do próximo.
+    await extra.realtime.stop().catch(() => undefined);
     await extra.google.signOut().catch(() => undefined);
     try {
       await extra.session.logout();

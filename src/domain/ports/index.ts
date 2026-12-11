@@ -1,4 +1,5 @@
 import type { CheckoutPreview, CheckoutRequest, PixCharge, PlacedOrder } from '../entities/Order';
+import type { ChatMessage, ChatPeer, ChatThread, OrderDetail } from '../entities/Tracking';
 import type { Address, AddressDraft, City, GeocodedPlace } from '../entities/Address';
 import type { AppMode } from '../entities/AppMode';
 import type { Cart } from '../entities/Cart';
@@ -158,4 +159,27 @@ export interface OrderRepository {
   pix(orderId: string): Promise<PixCharge>;
   /** `POST /{id}/confirm-payment`: confirmação falsa, só no modo de desenvolvimento da API. */
   confirmPayment(orderId: string): Promise<PlacedOrder>;
+  /** `GET /{id}`: o pedido completo, para o acompanhamento. */
+  detail(orderId: string): Promise<OrderDetail>;
+  /** `POST /{id}/cancel`: antes do aceite cancela; depois abre um pedido à loja (RN 6.4). */
+  cancel(orderId: string, reason: string): Promise<OrderDetail>;
+}
+
+/** Chat do pedido com a loja ou com o entregador (RN 13). */
+export interface ChatRepository {
+  history(orderId: string, peer: ChatPeer): Promise<ChatThread>;
+  send(orderId: string, peer: ChatPeer, body: string): Promise<ChatMessage>;
+}
+
+/** `reconnecting`: já esteve conectado e caiu; as assinaturas voltam sozinhas ao reconectar. */
+export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting';
+
+/** Canal de tempo real (RN 13). A infra implementa com STOMP sobre WebSocket. */
+export interface RealtimeGateway {
+  start(): void;
+  stop(): Promise<void>;
+  /** Assina um destino; a assinatura sobrevive a quedas. Devolve a função para cancelar. */
+  subscribe<T>(destination: string, handler: (payload: T) => void): () => void;
+  status(): ConnectionStatus;
+  onStatus(listener: () => void): () => void;
 }

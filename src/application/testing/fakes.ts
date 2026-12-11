@@ -10,8 +10,20 @@ import type {
   PlacedOrder,
 } from '@/domain/entities/Order';
 import type { StoreCard, StoreDetail, StoreFilter } from '@/domain/entities/Store';
+import type {
+  ChatMessage,
+  ChatPeer,
+  ChatThread,
+  OrderDetail,
+} from '@/domain/entities/Tracking';
 import type { Role, User } from '@/domain/entities/User';
-import type { AuthResult, PushData, PushPermission, Tokens } from '@/domain/ports';
+import type {
+  AuthResult,
+  ConnectionStatus,
+  PushData,
+  PushPermission,
+  Tokens,
+} from '@/domain/ports';
 
 import type { Dependencies } from '../dependencies';
 
@@ -28,6 +40,74 @@ export const aUser = (roles: Role[] = ['CUSTOMER'], over: Partial<User> = {}): U
   ...over,
 });
 
+/** Pedido completo de exemplo (acompanhamento, Telas 5/13). */
+export const anOrderDetail = (over: Partial<OrderDetail> = {}): OrderDetail => ({
+  id: 'o1',
+  code: 'AV-00001',
+  status: 'AWAITING_ACCEPTANCE',
+  storeId: 's-praca',
+  storeName: 'Pizzaria da Praça',
+  type: 'DELIVERY',
+  deliveryAddress: {
+    label: 'Casa',
+    street: 'Rua das Flores',
+    number: '120',
+    district: 'Centro',
+    latitude: -19.92,
+    longitude: -43.94,
+  },
+  items: [{ productId: 'p-marg', name: 'Pizza Margherita M', quantity: 1, total: 68.9, notes: null }],
+  subtotal: 68.9,
+  discount: 0,
+  deliveryFee: 5,
+  serviceFee: 0,
+  tip: 0,
+  total: 73.9,
+  paymentMethod: 'PIX',
+  changeFor: null,
+  estimatedMinMinutes: 25,
+  estimatedMaxMinutes: 35,
+  deliveryCode: '4821',
+  createdAt: '2026-12-11T12:00:00Z',
+  placedAt: '2026-12-11T12:01:00Z',
+  acceptedAt: null,
+  readyAt: null,
+  deliveredAt: null,
+  canceledAt: null,
+  canceledBy: null,
+  cancelReason: null,
+  cancellationRequest: null,
+  history: [{ from: 'CREATED', to: 'AWAITING_ACCEPTANCE', at: '2026-12-11T12:01:00Z' }],
+  ...over,
+});
+
+/** Tempo real em memória: `emit` entrega como se viesse do WebSocket. */
+function fakeRealtime() {
+  const handlers = new Map<string, Set<(payload: unknown) => void>>();
+  let status: ConnectionStatus = 'idle';
+  return {
+    start: jest.fn(() => {
+      status = 'connected';
+    }),
+    stop: jest.fn(async () => {
+      status = 'idle';
+    }),
+    subscribe: jest.fn(<T,>(destination: string, handler: (payload: T) => void) => {
+      const set = handlers.get(destination) ?? new Set();
+      set.add(handler as (payload: unknown) => void);
+      handlers.set(destination, set);
+      return () => {
+        set.delete(handler as (payload: unknown) => void);
+      };
+    }),
+    status: () => status,
+    onStatus: () => () => undefined,
+    emit: (destination: string, payload: unknown) =>
+      handlers.get(destination)?.forEach((handler) => handler(payload)),
+    listening: (destination: string) => (handlers.get(destination)?.size ?? 0) > 0,
+  };
+}
+
 /** Dependências em memória, para testar casos de uso e telas sem API nem aparelho. */
 export function fakeDependencies(
   options: {
@@ -43,6 +123,8 @@ export function fakeDependencies(
     /** Erro da prévia/checkout por código (ex.: COUPON_NOT_FOUND quando há cupom). */
     checkoutError?: (request: CheckoutRequest) => { code: string; message: string } | null;
     pixExpiresAt?: string;
+    details?: OrderDetail[];
+    chats?: Partial<Record<ChatPeer, ChatThread>>;
     pushPermission?: PushPermission;
     allowPush?: boolean;
     initialOpened?: PushData | null;
@@ -58,6 +140,17 @@ export function fakeDependencies(
   let keys = 0;
   const placed = new Map<string, PlacedOrder>();
   const orders = new Map<string, PlacedOrder>();
+  const details = new Map<string, OrderDetail>(
+    (options.details ?? []).map((detail) => [detail.id, detail]),
+  );
+  const chats: Partial<Record<ChatPeer, ChatThread>> = options.chats ?? {};
+  let messageId = 0;
+  const realtime = fakeRealtime();
+  const detailOf = (orderId: string) => {
+    const detail = details.get(orderId);
+    if (!detail) throw new DomainError('NOT_FOUND', 'Pedido não encontrado.');
+    return detail;
+  };
   const priceOf = (request: CheckoutRequest): CheckoutPreview => {
     const sub = request.items.reduce((sum, item) => sum + item.quantity * 40, 0);
     const deliveryFee = request.type === 'DELIVERY' ? 5 : 0;
@@ -257,8 +350,44 @@ export function fakeDependencies(
         orders.set(orderId, order);
         return order;
       }),
+      detail: jest.fn(async (orderId: string) => detailOf(orderId)),
+      cancel: jest.fn(async (orderId: string, reason: string) => {
+        const detail = detailOf(orderId);
+        const next: OrderDetail =
+          detail.status === 'CREATED' || detail.status === 'AWAITING_ACCEPTANCE'
+            ? {
+                ...detail,
+                status: 'CANCELED',
+                canceledBy: 'CUSTOMER',
+                cancelReason: reason,
+                canceledAt: '2026-12-11T12:03:00Z',
+              }
+            : {
+                ...detail,
+                cancellationRequest: { status: 'PENDING', reason, decisionNote: null },
+              };
+        details.set(orderId, next);
+        return next;
+      }),
     },
     newKey: jest.fn(() => `k${++keys}`),
+    realtime,
+    chat: {
+      history: jest.fn(
+        async (_orderId: string, peer: ChatPeer): Promise<ChatThread> =>
+          chats[peer] ?? { open: true, available: true, closesAt: null, messages: [] },
+      ),
+      send: jest.fn(
+        async (_orderId: string, peer: ChatPeer, body: string): Promise<ChatMessage> => ({
+          id: `m${++messageId}`,
+          channel: peer === 'store' ? 'CUSTOMER_STORE' : 'CUSTOMER_COURIER',
+          from: 'CUSTOMER',
+          senderName: 'Ana',
+          body,
+          createdAt: '2026-12-11T12:10:00Z',
+        }),
+      ),
+    },
     cartStorage: {
       load: jest.fn(async (): Promise<Cart | null> => savedCart),
       save: jest.fn(async (cart: Cart | null) => {
@@ -272,7 +401,9 @@ export function fakeDependencies(
   } satisfies Dependencies;
   return {
     ...deps,
-    current: () => ({ tokens, lastMode, pushToken, addresses, savedCart, user, orders }),
+    current: () => ({ tokens, lastMode, pushToken, addresses, savedCart, user, orders, details }),
+    /** Troca o pedido completo como se a API tivesse mudado (loja aceitou, saiu para entrega). */
+    setDetail: (detail: OrderDetail) => details.set(detail.id, detail),
     /** Muda o status de um pedido como se a API tivesse mudado (Pix pago, expirado). */
     setOrderStatus: (orderId: string, status: PlacedOrder['status']) => {
       orders.set(orderId, { ...orders.get(orderId)!, status });

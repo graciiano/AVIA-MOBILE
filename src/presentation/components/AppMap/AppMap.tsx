@@ -25,10 +25,20 @@ export type AppMapProps = {
   children?: ReactNode;
   /** Centro do mapa quando a pessoa para de arrastar ([longitude, latitude]). */
   onCameraIdle?: (center: [number, number]) => void;
+  /** Pontos fixos no mapa (ex.: entregador e destino). */
+  markers?: MapMarker[];
+};
+
+export type MapMarker = {
+  id: string;
+  /** [longitude, latitude]. */
+  coordinate: [number, number];
+  label: string;
+  tone?: 'primary' | 'secondary';
 };
 
 /** Mapa da Mapbox com o estilo claro ou escuro do tema. */
-export function AppMap({ center, zoom = 14, children, onCameraIdle }: AppMapProps) {
+export function AppMap({ center, zoom = 14, children, onCameraIdle, markers = [] }: AppMapProps) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const Mapbox = loadMapbox();
@@ -39,11 +49,16 @@ export function AppMap({ center, zoom = 14, children, onCameraIdle }: AppMapProp
         <AppText variant="bodyMd" color="onSurfaceVariant">
           Mapa indisponível nesta versão do app.
         </AppText>
+        {markers.map((marker) => (
+          <AppText key={marker.id} variant="labelMd" color="onSurfaceVariant">
+            {marker.label}
+          </AppText>
+        ))}
       </View>
     );
   }
 
-  const { MapView, Camera, StyleURL } = Mapbox;
+  const { MapView, Camera, MarkerView, StyleURL } = Mapbox;
   return (
     <MapView
       style={styles.map}
@@ -53,7 +68,15 @@ export function AppMap({ center, zoom = 14, children, onCameraIdle }: AppMapProp
       logoEnabled
       onMapIdle={(state) => onCameraIdle?.(state.properties.center as [number, number])}
     >
-      <Camera centerCoordinate={center} zoomLevel={zoom} animationDuration={0} />
+      <Camera centerCoordinate={center} zoomLevel={zoom} animationDuration={600} />
+      {markers.map((marker) => (
+        <MarkerView key={marker.id} coordinate={marker.coordinate} allowOverlap>
+          <View
+            accessibilityLabel={marker.label}
+            style={[styles.marker, marker.tone === 'secondary' && styles.markerSecondary]}
+          />
+        </MarkerView>
+      ))}
       {children}
     </MapView>
   );

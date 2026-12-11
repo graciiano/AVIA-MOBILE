@@ -13,5 +13,15 @@ export const makeStyles = (theme: Theme) =>
       padding: theme.spacing.md,
       borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.surfaceContainerLow,
+      gap: theme.spacing.xs,
     },
+    marker: {
+      width: 20,
+      height: 20,
+      borderRadius: theme.radius.full,
+      borderWidth: 3,
+      borderColor: theme.colors.surface,
+      backgroundColor: theme.colors.primary,
+    },
+    markerSecondary: { backgroundColor: theme.colors.secondary },
   });
