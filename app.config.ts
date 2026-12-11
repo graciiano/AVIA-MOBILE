@@ -7,8 +7,7 @@ import type { ExpoConfig } from 'expo/config';
  * Variante por `APP_ENV` (card [MOB] Infra 3/8): local ("AVIA Dev"),
  * staging ("AVIA Beta") e production ("AVIA"), com bundle ids próprios.
  *
- * `EAS_PROJECT_ID`: id público do projeto no EAS, criado por `eas init` com a conta da AVIA.
- * Enquanto não existir, o app roda no Expo Go e em builds locais normalmente.
+ * Projeto no EAS: @diogograciano/avia (id público, ligado ao repositório AVIA-MOBILE).
  */
 
 /**
@@ -63,12 +62,13 @@ export function resolveAppVariant(env: Record<string, string | undefined>): AppV
 
 const INK = '#121417';
 const PAPER = '#F8F9FA';
-const projectId = process.env.EAS_PROJECT_ID;
+const EAS_PROJECT_ID = 'a6fd8a27-bdd7-49ce-9e38-05522eeb26e3';
 const variant = resolveAppVariant(process.env);
 
 const config: ExpoConfig = {
   name: variant.name,
   slug: 'avia',
+  owner: 'diogograciano',
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -113,7 +113,7 @@ const config: ExpoConfig = {
   },
   extra: {
     appEnv: variant.appEnv,
-    ...(projectId ? { eas: { projectId } } : {}),
+    eas: { projectId: EAS_PROJECT_ID },
   },
 };
 
