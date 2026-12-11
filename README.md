@@ -40,7 +40,7 @@ O `app.config.ts` lê `APP_ENV` e monta a variante. Os três apps convivem no me
 | `staging` | `preview` | AVIA Beta | `br.com.avia.app.preview` | variável do EAS, só HTTPS |
 | `production` | `production` | AVIA | `br.com.avia.app` | variável do EAS, só HTTPS |
 
-Uma vez, com a conta da AVIA (feito pelo dono da conta): `npx eas-cli@latest login` e depois `npx eas-cli@latest init`. Em seguida, defina `EAS_PROJECT_ID` e a API de cada ambiente:
+O projeto no EAS é `@diogograciano/avia` (já no `app.config.ts`). Faça login uma vez com `npx eas-cli@latest login` e defina a API de cada ambiente:
 
 ```bash
 npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://<api-de-staging> --visibility plaintext
