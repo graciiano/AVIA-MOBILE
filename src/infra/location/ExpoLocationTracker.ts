@@ -51,6 +51,10 @@ export class ExpoLocationTracker implements LocationTracker {
     return Location.hasStartedLocationUpdatesAsync(COURIER_LOCATION_TASK).catch(() => false);
   }
 
+  servicesEnabled(): Promise<boolean> {
+    return Location.hasServicesEnabledAsync().catch(() => true);
+  }
+
   async start(): Promise<void> {
     await Location.startLocationUpdatesAsync(COURIER_LOCATION_TASK, {
       accuracy: Location.Accuracy.High,

@@ -13,6 +13,7 @@ import type { AppMode } from '../entities/AppMode';
 import type { Courier, CourierDocument, CourierDraft, DocumentType } from '../entities/Courier';
 import type { Cart } from '../entities/Cart';
 import type { Menu } from '../entities/Menu';
+import type { OnlineClock, Presence } from '../entities/Presence';
 import type { StoreDetail, StoreFilter, StorePage } from '../entities/Store';
 import type { User } from '../entities/User';
 
@@ -33,6 +34,9 @@ export interface PreferenceStore {
   /** Último token de push registrado na API, para remover no logout. */
   getPushToken(): Promise<string | null>;
   setPushToken(token: string | null): Promise<void>;
+  /** Tempo online do dia do entregador (contado no aparelho). */
+  getOnlineClock(): Promise<OnlineClock | null>;
+  setOnlineClock(clock: OnlineClock): Promise<void>;
 }
 
 /** Conta logada. */
@@ -129,6 +133,8 @@ export interface LocationTracker {
   /** Pede primeiro "durante o uso" e depois "sempre". */
   requestPermission(): Promise<LocationPermission>;
   isTracking(): Promise<boolean>;
+  /** Localização (GPS) do aparelho ligada. */
+  servicesEnabled(): Promise<boolean>;
   start(): Promise<void>;
   stop(): Promise<void>;
 }
@@ -225,6 +231,14 @@ export interface CourierRepository {
   uploadDocument(type: DocumentType, photo: LocalPhoto): Promise<CourierDocument>;
   deleteDocument(id: string): Promise<void>;
   submit(): Promise<Courier>;
+}
+
+/** Presença do entregador: `/couriers/me/presence`, `/online` e `/offline` (RN 2.4, RN 10). */
+export interface PresenceRepository {
+  get(): Promise<Presence>;
+  /** Só entregador aprovado (422 `COURIER_NOT_APPROVED`). Já vai com a posição atual. */
+  goOnline(position: GeoPosition): Promise<Presence>;
+  goOffline(): Promise<Presence>;
 }
 
 /** Fotos tiradas pelo app no cache dele (nunca na galeria, RN 15). */

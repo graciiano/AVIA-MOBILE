@@ -9,6 +9,7 @@ import { catalogReducer } from './catalog/catalogSlice';
 import { checkoutReducer } from './checkout/checkoutSlice';
 import { connectivityReducer } from './connectivity/connectivitySlice';
 import { courierReducer } from './courier/courierSlice';
+import { presenceReducer } from './courier/presenceSlice';
 import { trackingReducer } from './tracking/trackingSlice';
 import { pushReducer } from './push/pushSlice';
 import { storefrontReducer } from './storefront/storefrontSlice';
@@ -29,6 +30,7 @@ export function makeStore(dependencies: Dependencies) {
       aftercare: aftercareReducer,
       connectivity: connectivityReducer,
       courier: courierReducer,
+      presence: presenceReducer,
     },
     middleware: (getDefault) => getDefault({ thunk: { extraArgument: dependencies } }),
   });
@@ -51,3 +53,4 @@ export const selectTracking = (state: RootState) => state.tracking;
 export const selectAftercare = (state: RootState) => state.aftercare;
 export const selectConnectivity = (state: RootState) => state.connectivity;
 export const selectCourier = (state: RootState) => state.courier;
+export const selectPresence = (state: RootState) => state.presence;

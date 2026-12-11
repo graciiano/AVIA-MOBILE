@@ -9,6 +9,7 @@ import type {
   Ticket,
 } from '@/domain/entities/Aftercare';
 import type { Cart } from '@/domain/entities/Cart';
+import type { OnlineClock, Presence } from '@/domain/entities/Presence';
 import type {
   Courier,
   CourierDocument,
@@ -30,6 +31,7 @@ import type { Role, User } from '@/domain/entities/User';
 import type {
   AuthResult,
   ConnectionStatus,
+  LocationPermission,
   PushData,
   PushPermission,
   Tokens,
@@ -154,6 +156,11 @@ export function fakeDependencies(
     /** Cadastro de entregador já existente (`undefined`/`null`: ainda não se cadastrou). */
     courier?: Courier | null;
     courierDocuments?: CourierDocument[];
+    presence?: Presence;
+    locationPermission?: LocationPermission;
+    /** O que o pedido de permissão devolve (padrão: o mesmo que `locationPermission`). */
+    locationGrant?: LocationPermission;
+    gpsOff?: boolean;
     online?: boolean;
   } = {},
 ) {
@@ -179,6 +186,15 @@ export function fakeDependencies(
   let online = options.online ?? true;
   const connectivityListeners = new Set<(online: boolean) => void>();
   let courier: Courier | null = options.courier ?? null;
+  let presence: Presence = options.presence ?? {
+    online: false,
+    lastLocationAt: null,
+    latitude: null,
+    longitude: null,
+  };
+  let locationPermission: LocationPermission = options.locationPermission ?? 'denied';
+  let tracking = false;
+  let onlineClock: OnlineClock | null = null;
   let courierDocuments: CourierDocument[] = [...(options.courierDocuments ?? [])];
   const editableCourier = () => {
     if (!courier) throw new DomainError('NOT_FOUND', 'Você ainda não tem cadastro de entregador.');
@@ -357,6 +373,10 @@ export function fakeDependencies(
       setPushToken: jest.fn(async (next: string | null) => {
         pushToken = next;
       }),
+      getOnlineClock: jest.fn(async () => onlineClock),
+      setOnlineClock: jest.fn(async (clock: OnlineClock) => {
+        onlineClock = clock;
+      }),
     },
     push: {
       permission: jest.fn(async () => permission),
@@ -376,11 +396,38 @@ export function fakeDependencies(
       initialOpened: jest.fn(async () => options.initialOpened ?? null),
     },
     location: {
-      permission: jest.fn(async () => 'denied' as const),
-      requestPermission: jest.fn(async () => 'denied' as const),
-      isTracking: jest.fn(async () => false),
-      start: jest.fn(async () => undefined),
-      stop: jest.fn(async () => undefined),
+      permission: jest.fn(async (): Promise<LocationPermission> => locationPermission),
+      requestPermission: jest.fn(async (): Promise<LocationPermission> => {
+        locationPermission = options.locationGrant ?? locationPermission;
+        return locationPermission;
+      }),
+      isTracking: jest.fn(async () => tracking),
+      servicesEnabled: jest.fn(async () => !options.gpsOff),
+      start: jest.fn(async () => {
+        tracking = true;
+      }),
+      stop: jest.fn(async () => {
+        tracking = false;
+      }),
+    },
+    presence: {
+      get: jest.fn(async () => presence),
+      goOnline: jest.fn(async (position: { latitude: number; longitude: number }) => {
+        if (courier && courier.status !== 'APPROVED') {
+          throw new DomainError('COURIER_NOT_APPROVED', 'Seu cadastro ainda não foi aprovado.');
+        }
+        presence = {
+          online: true,
+          lastLocationAt: new Date().toISOString(),
+          latitude: position.latitude,
+          longitude: position.longitude,
+        };
+        return presence;
+      }),
+      goOffline: jest.fn(async () => {
+        presence = { ...presence, online: false };
+        return presence;
+      }),
     },
     addresses: {
       list: jest.fn(async () => addresses),
@@ -581,6 +628,14 @@ export function fakeDependencies(
     /** Muda o status de um pedido como se a API tivesse mudado (Pix pago, expirado). */
     setOrderStatus: (orderId: string, status: PlacedOrder['status']) => {
       orders.set(orderId, { ...orders.get(orderId)!, status });
+    },
+    /** A API marcou offline por falta de posição (app fechado). */
+    dropPresence: () => {
+      presence = { ...presence, online: false };
+    },
+    /** Simula a tarefa de localização já rodando de uma sessão anterior. */
+    setTracking: (next: boolean) => {
+      tracking = next;
     },
     /** Operações aprova, reprova ou suspende o cadastro (backoffice web). */
     setCourierStatus: (status: CourierStatus, reason: string | null = null) => {

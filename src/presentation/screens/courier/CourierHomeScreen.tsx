@@ -23,8 +23,8 @@ import {
 import { AppText, Button, ListSkeleton, Screen } from '@/presentation/components';
 import { useThemedStyles } from '@/presentation/theme';
 
-import { ModeHomeScreen } from '../ModeHomeScreen';
 import { CourierForm } from './CourierForm';
+import { CourierOnlineScreen } from './CourierOnlineScreen';
 import { makeStyles } from './CourierScreens.styles';
 import { DocumentCamera } from './DocumentCamera';
 
@@ -60,7 +60,7 @@ export function CourierHomeScreen() {
   }
 
   const step = courierStep(courier);
-  if (step === 'approved') return <ModeHomeScreen mode="entregador" />;
+  if (step === 'approved') return <CourierOnlineScreen />;
 
   if (step === 'signup' || fixing) {
     return (

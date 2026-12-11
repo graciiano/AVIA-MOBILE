@@ -8,6 +8,7 @@ function fakeTracker(permission: LocationPermission, running = false) {
     permission: jest.fn(async () => permission),
     requestPermission: jest.fn(async () => permission),
     isTracking: jest.fn(async () => tracking),
+    servicesEnabled: jest.fn(async () => true),
     start: jest.fn(async () => {
       tracking = true;
     }),

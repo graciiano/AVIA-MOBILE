@@ -50,4 +50,5 @@ export const makeStyles = (theme: Theme) =>
       borderColor: theme.colors.onPrimary,
     },
     cameraActions: { gap: theme.spacing.sm },
+    map: { height: 260, borderRadius: theme.radius.lg, overflow: 'hidden' },
   });

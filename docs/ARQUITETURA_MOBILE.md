@@ -309,6 +309,28 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - **RN 15**: a foto fica no cache do app (`takePictureAsync`), nunca na galeria. Depois do envio, a porta `PhotoCache` (`FilePhotoCache`, `expo-file-system`) apaga o arquivo.
 - **Limites**: o upload mostra "Enviando…", sem porcentagem, porque o `fetch` não informa o progresso. A data de nascimento (18+) do Figma não existe na API (`CourierRequest`) e fica para uma mudança no back.
 
+### Ficar online e localização em segundo plano (Telas 9/13, RN 2.4 e RN 10)
+
+- **Tela**: o entregador aprovado cai no `CourierOnlineScreen` (G5 e G6), aberto pelo `CourierHomeScreen`.
+- **G5 · Offline**: "Ficar online" segue os passos de `goOnline`:
+  1. Confere a permissão e, se faltar, pede "durante o uso" e depois "sempre".
+  2. Confere o GPS (`LocationTracker.servicesEnabled`).
+  3. Pega a posição atual.
+  4. Chama `POST /couriers/me/online` com ela.
+  5. Liga a tarefa em segundo plano (`syncLocationTracking`).
+
+  Sem "Permitir sempre", a pessoa continua offline e vê a explicação, com "Abrir ajustes". O mesmo vale para GPS desligado, sem posição e `COURIER_NOT_APPROVED`.
+- **G6 · Online**: mapa com a posição, tempo online do dia e "Ficar offline" (`POST /offline` e parar a tarefa). "Trocar modo" fica desabilitado enquanto online.
+- **Tempo online do dia**: contado no aparelho (`OnlineClock` em `domain/entities/Presence.ts`, salvo no `PreferenceStore`). Soma as sessões do dia e zera à meia-noite; a sessão aberta passa a contar desde 0h.
+- **Segundo plano**: a tarefa `avia-courier-location` (Infra 6/8) manda a posição a cada ~10 s ou a cada 30 m, com a notificação fixa do Android.
+  - O destino é o `LocationOutbox`: sem rede, ele guarda só a posição mais recente (a API só usa a última) e a manda na próxima tentativa.
+- **Ao abrir o app**: `loadPresence` compara a API com o aparelho.
+  - Se a API tirou do online (sem posição por um tempo, por exemplo com o app fechado), o app para a localização, fecha o relógio e mostra "Você ficou offline".
+  - Se ainda está online, religa a tarefa.
+  - A tela recarrega quando a internet volta.
+- **Sair**: `signOut` com a localização ligada chama `POST /offline` e para a tarefa antes de apagar o token.
+- **Teste manual pendente**: a posição chegando à API com a tela do Android desligada por 5 min. Precisa de development build e emulador com rota simulada.
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.
