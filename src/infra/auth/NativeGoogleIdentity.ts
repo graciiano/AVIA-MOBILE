@@ -1,3 +1,5 @@
+import { TurboModuleRegistry } from 'react-native';
+
 import { CLIENT_ERROR_CODES, DomainError } from '@/domain/errors/DomainError';
 import type { GoogleIdentity } from '@/domain/ports';
 
@@ -11,6 +13,7 @@ const unavailable = () =>
 
 /** O módulo nativo não existe no Expo Go nem nos testes. */
 function load(): GoogleSignInModule | null {
+  if (!TurboModuleRegistry.get('RNGoogleSignin')) return null;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require('@react-native-google-signin/google-signin') as GoogleSignInModule;

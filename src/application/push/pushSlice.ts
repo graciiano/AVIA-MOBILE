@@ -53,9 +53,13 @@ export const pushTokenChanged = createAsyncThunk<void, string, ThunkConfig>(
  * Ouve troca de token e toque em notificação. Devolve a função que para de ouvir.
  * `onOpen` recebe os dados do push; a navegação fica com a apresentação.
  */
-export const listenPush = createAsyncThunk<() => void, (data: PushData) => void, ThunkConfig>(
-  'push/listen',
-  async (onOpen, { extra, dispatch }) => {
+export const listenPush =
+  (onOpen: (data: PushData) => void) =>
+  async (
+    dispatch: (action: unknown) => unknown,
+    _getState: unknown,
+    extra: Dependencies,
+  ): Promise<() => void> => {
     const stopToken = extra.push.onTokenChange((token) => void dispatch(pushTokenChanged(token)));
     const stopOpened = extra.push.onOpened(onOpen);
     const initial = await extra.push.initialOpened().catch(() => null);
@@ -64,8 +68,7 @@ export const listenPush = createAsyncThunk<() => void, (data: PushData) => void,
       stopToken();
       stopOpened();
     };
-  },
-);
+  };
 
 /** Logout: tira o token da API (enquanto o access ainda vale) para o aparelho parar de receber. */
 export async function unregisterPush(extra: Dependencies) {

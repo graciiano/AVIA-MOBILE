@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, ScrollView } from 'react-native';
 
 import { requestEmailCode, verifyEmailCode } from '@/application/auth/emailLogin';
@@ -15,6 +15,8 @@ import { makeStyles } from './EmailLoginScreen.styles';
 
 type Step = 'email' | 'code' | 'signup';
 const CODE_LENGTH = 6;
+/** Intervalo mínimo da API entre dois envios para o mesmo e-mail. */
+const RESEND_SECONDS = 60;
 
 /**
  * Entrar com código por e-mail (RN 2.0). No primeiro acesso a API pede nome, telefone e aceite
@@ -39,19 +41,37 @@ export function EmailLoginScreen() {
     if (state?.retryAfter) resend.start(state.retryAfter);
   };
 
+  const sending = useRef(false);
+
   const sendCode = async () => {
+    // Botão e "enviar" do teclado podem disparar juntos; a API só aceita um envio por minuto.
+    if (sending.current) return;
     if (!isValidEmail(email)) {
       setError({ code: 'INVALID_EMAIL', message: 'Digite um e-mail válido.' });
       return;
     }
+    sending.current = true;
     setBusy(true);
     setError(null);
     const result = await dispatch(requestEmailCode(email));
+    sending.current = false;
     setBusy(false);
     if (requestEmailCode.fulfilled.match(result)) {
       resend.start(result.payload.resendIn);
       setCode('');
       setStep('code');
+    } else if (
+      result.payload?.code === 'RATE_LIMITED' &&
+      (result.payload.retryAfter ?? Infinity) <= RESEND_SECONDS
+    ) {
+      // Só cai aqui quem pediu outro código há menos de 1 min: o anterior já está no e-mail.
+      resend.start(result.payload.retryAfter ?? RESEND_SECONDS);
+      setCode('');
+      setStep('code');
+      setError({
+        code: 'CODE_ALREADY_SENT',
+        message: 'Já enviamos um código para este e-mail há pouco. Use o último que chegou.',
+      });
     } else fail(result.payload);
   };
 
