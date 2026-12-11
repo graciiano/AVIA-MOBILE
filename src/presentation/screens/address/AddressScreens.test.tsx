@@ -95,6 +95,52 @@ describe('novo endereço', () => {
     expect(await screen.findByText(/Pedido anotado/)).toBeOnTheScreen();
   });
 
+  it('digitado à mão: escolhe a cidade, acha o ponto pelo endereço e salva', async () => {
+    const deps = fakeDependencies();
+    deps.geocoder.search.mockResolvedValueOnce([aPlace({ latitude: -20.15, longitude: -44.89 })]);
+    await renderWithProviders(<NewAddressScreen />, deps);
+
+    await fireEvent.press(screen.getByText('Digitar o endereço'));
+    await fireEvent.changeText(screen.getByLabelText('Rua'), 'Rua Goiás');
+    await fireEvent.changeText(screen.getByLabelText('Número'), '45');
+    await fireEvent.changeText(screen.getByLabelText('Bairro'), 'Centro');
+    await fireEvent.changeText(screen.getByLabelText('CEP (opcional)'), '35500-024');
+    expect(screen.getByRole('button', { name: 'Salvar endereço' })).toBeDisabled();
+    await fireEvent.press(await screen.findByText('Divinópolis - MG'));
+    await fireEvent.press(screen.getByText('Salvar endereço'));
+
+    expect(deps.geocoder.search).toHaveBeenCalledWith('Rua Goiás, 45 - Centro, Divinópolis - MG');
+    await waitFor(() =>
+      expect(deps.addresses.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          street: 'Rua Goiás',
+          number: '45',
+          zipCode: '35500024',
+          cityId: 'c1',
+          latitude: -20.15,
+          longitude: -44.89,
+        }),
+        true,
+      ),
+    );
+  });
+
+  it('digitado à mão sem ponto no mapa avisa e não salva', async () => {
+    const deps = fakeDependencies();
+    deps.geocoder.search.mockResolvedValueOnce([]);
+    await renderWithProviders(<NewAddressScreen />, deps);
+
+    await fireEvent.press(screen.getByText('Digitar o endereço'));
+    await fireEvent.changeText(screen.getByLabelText('Rua'), 'Rua Inexistente');
+    await fireEvent.changeText(screen.getByLabelText('Número'), '1');
+    await fireEvent.changeText(screen.getByLabelText('Bairro'), 'Nenhum');
+    await fireEvent.press(await screen.findByText('Divinópolis - MG'));
+    await fireEvent.press(screen.getByText('Salvar endereço'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Não achamos esse endereço/);
+    expect(deps.addresses.create).not.toHaveBeenCalled();
+  });
+
   it('sem permissão de localização explica e mantém a busca', async () => {
     const deps = fakeDependencies();
     deps.position.get.mockResolvedValueOnce(null);

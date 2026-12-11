@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import {
+  loadCities,
   locateMe,
+  locateTyped,
   placeAt,
   requestCity,
   saveAddress,
@@ -26,8 +28,9 @@ import { makeStyles } from './NewAddressScreen.styles';
 type NotServed = { city: string; state: string };
 
 /**
- * Novo endereço (Figma "Cliente · Novo endereço"): busca ou localização atual, pino no mapa,
- * número, complemento e apelido. Cidade fora da lista de ativas vira o pedido de cidade (RN 3).
+ * Novo endereço (Figma "Cliente · Novo endereço"): busca, localização atual ou digitado à mão;
+ * pino no mapa, número, complemento e apelido. Cidade fora da lista de ativas vira o pedido de
+ * cidade (RN 3). À mão, a cidade é escolhida entre as atendidas e o ponto sai da geocodificação.
  */
 /** Lugar já gravado, sem cidade por nome: salva com o `cityId` até o pino mudar. */
 const savedPlace = (address: Address): GeocodedPlace => ({
@@ -51,8 +54,11 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector(selectSession);
-  const existing =
-    useAppSelector(selectAddresses).items.find((item) => item.id === addressId) ?? null;
+  const { items, cities } = useAppSelector(selectAddresses);
+  const existing = items.find((item) => item.id === addressId) ?? null;
+  const [manual, setManual] = useState(false);
+  const [cityId, setCityId] = useState<string | null>(null);
+  const [zipCode, setZipCode] = useState('');
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodedPlace[]>([]);
@@ -117,28 +123,64 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
     setPlace((current) => found ?? (current ? { ...current, latitude, longitude } : current));
   }
 
+  function typeManually() {
+    setError(null);
+    setManual(true);
+    setStreet('');
+    setNumber('');
+    setDistrict('');
+    void dispatch(loadCities());
+  }
+
+  /** À mão: o ponto vem da geocodificação do endereço digitado. */
+  async function typedPosition() {
+    const city = cities?.find((candidate) => candidate.id === cityId);
+    if (!city) return null;
+    const position = await dispatch(
+      locateTyped({
+        street: street.trim(),
+        number: number.trim(),
+        district: district.trim(),
+        city,
+      }),
+    ).unwrap();
+    if (!position) {
+      setError({
+        code: 'LOCATION_REQUIRED',
+        message: 'Não achamos esse endereço no mapa. Confira rua, número e bairro.',
+      });
+    }
+    return position;
+  }
+
   async function save() {
-    if (!place) return;
+    if (!place && !manual) return;
     setBusy(true);
     setError(null);
+    const typed = place ? null : await typedPosition();
+    if (!place && !typed) {
+      setBusy(false);
+      return;
+    }
     const finalLabel = label === 'Outro' ? customLabel.trim() || null : label;
+    const zipDigits = zipCode.replace(/\D/g, '');
     const result = await dispatch(
       saveAddress({
         id: existing?.id,
-        cityId: existing?.cityId,
+        cityId: place ? existing?.cityId : (cityId ?? undefined),
         draft: {
           label: finalLabel,
           street: street.trim(),
           number: number.trim(),
           complement: complement.trim() || null,
           district: district.trim(),
-          zipCode: place.zipCode,
+          zipCode: place ? place.zipCode : zipDigits.length === 8 ? zipDigits : null,
           reference: reference.trim() || null,
-          latitude: place.latitude,
-          longitude: place.longitude,
+          latitude: place ? place.latitude : typed!.latitude,
+          longitude: place ? place.longitude : typed!.longitude,
         },
-        city: place.city,
-        state: place.state,
+        city: place ? place.city : '',
+        state: place ? place.state : '',
       }),
     );
     setBusy(false);
@@ -162,6 +204,7 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
         onOtherAddress={() => {
           setNotServed(null);
           setPlace(null);
+          setManual(false);
           setQuery('');
         }}
         onSubmit={(email) =>
@@ -171,7 +214,9 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
     );
   }
 
-  const canSave = Boolean(place && street.trim() && number.trim() && district.trim());
+  const canSave = Boolean(
+    (place || (manual && cityId)) && street.trim() && number.trim() && district.trim(),
+  );
 
   return (
     <Screen>
@@ -180,7 +225,7 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          {!place ? (
+          {!place && !manual ? (
             <>
               <Input
                 label="Buscar endereço"
@@ -190,6 +235,7 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
                 autoFocus
               />
               <Button title="Usar minha localização" variant="secondary" onPress={useMyLocation} />
+              <Button title="Digitar o endereço" variant="ghost" onPress={typeManually} />
               {results.map((result) => (
                 <Pressable
                   key={`${result.latitude},${result.longitude},${result.description}`}
@@ -210,26 +256,59 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
             </>
           ) : (
             <>
-              <View style={styles.mapBox}>
-                <AppMap
-                  center={[place.longitude, place.latitude]}
-                  zoom={17}
-                  onCameraIdle={movePin}
-                />
-                <View style={styles.pin} pointerEvents="none">
-                  <Ionicons name="location" size={36} color={theme.colors.primary} />
-                </View>
-              </View>
-              <View style={styles.hint}>
-                <Ionicons
-                  name="information-circle-outline"
-                  size={20}
-                  color={theme.colors.onSurfaceVariant}
-                />
-                <AppText variant="bodyMd" color="onSurfaceVariant" style={styles.hintText}>
-                  Arraste o mapa para o pino ficar na sua porta.
-                </AppText>
-              </View>
+              {place ? (
+                <>
+                  <View style={styles.mapBox}>
+                    <AppMap
+                      center={[place.longitude, place.latitude]}
+                      zoom={17}
+                      onCameraIdle={movePin}
+                    />
+                    <View style={styles.pin} pointerEvents="none">
+                      <Ionicons name="location" size={36} color={theme.colors.primary} />
+                    </View>
+                  </View>
+                  <View style={styles.hint}>
+                    <Ionicons
+                      name="information-circle-outline"
+                      size={20}
+                      color={theme.colors.onSurfaceVariant}
+                    />
+                    <AppText variant="bodyMd" color="onSurfaceVariant" style={styles.hintText}>
+                      Arraste o mapa para o pino ficar na sua porta.
+                    </AppText>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <AppText variant="titleMd">Cidade</AppText>
+                  {cities === null ? (
+                    <AppText variant="bodyMd" color="onSurfaceVariant">
+                      Carregando as cidades atendidas…
+                    </AppText>
+                  ) : (
+                    <View style={styles.chips} accessibilityRole="radiogroup">
+                      {cities.map((city) => {
+                        const selected = city.id === cityId;
+                        return (
+                          <Pressable
+                            key={city.id}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: selected }}
+                            onPress={() => setCityId(city.id)}
+                            style={[styles.chip, selected && styles.chipSelected]}
+                          >
+                            <AppText variant="labelMd" color={selected ? 'onPrimary' : 'onSurface'}>
+                              {selected ? '✓ ' : ''}
+                              {city.name} - {city.state}
+                            </AppText>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+                </>
+              )}
               <View style={styles.row}>
                 <View style={styles.grow}>
                   <Input label="Rua" value={street} onChangeText={setStreet} />
@@ -244,6 +323,15 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
                 </View>
               </View>
               <Input label="Bairro" value={district} onChangeText={setDistrict} />
+              {manual && !place ? (
+                <Input
+                  label="CEP (opcional)"
+                  value={zipCode}
+                  onChangeText={setZipCode}
+                  keyboardType="number-pad"
+                  maxLength={9}
+                />
+              ) : null}
               <Input
                 label="Complemento"
                 placeholder="Apto, bloco, casa dos fundos"
@@ -283,7 +371,14 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
                   onChangeText={setCustomLabel}
                 />
               )}
-              <Button title="Trocar endereço" variant="ghost" onPress={() => setPlace(null)} />
+              <Button
+                title={place ? 'Trocar endereço' : 'Buscar no mapa'}
+                variant="ghost"
+                onPress={() => {
+                  setPlace(null);
+                  setManual(false);
+                }}
+              />
             </>
           )}
           {error ? (
@@ -292,7 +387,7 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
             </AppText>
           ) : null}
         </ScrollView>
-        {place && (
+        {(place || manual) && (
           <Button title="Salvar endereço" disabled={!canSave} loading={busy} onPress={save} />
         )}
       </KeyboardAvoidingView>

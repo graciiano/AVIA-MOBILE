@@ -123,7 +123,12 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
   - busca por texto ou "Usar minha localização" (permissão "durante o uso", porta `CurrentPosition`);
   - pino fixo no centro do mapa: arrastar o mapa refaz a geocodificação reversa;
   - rua, número, bairro, complemento e apelido (Casa, Trabalho ou outro nome). O primeiro endereço vira o padrão.
-- **Geocodificação:** porta `Geocoder`, com `MapboxGeocoder` (Geocoding API v6, token público `EXPO_PUBLIC_MAPBOX_TOKEN`, só Brasil, perto da posição). Sem token, a busca não acha nada e o app pede o endereço de outra forma.
+- **Geocodificação:** porta `Geocoder`, montada como `FallbackGeocoder(MapboxGeocoder, DeviceGeocoder)`:
+  - primeiro a Mapbox (Geocoding API v6, token público `EXPO_PUBLIC_MAPBOX_TOKEN`, só Brasil, perto da posição);
+  - sem token, sem resultado ou com erro, o geocodificador do aparelho (`expo-location`: Apple no iOS, Google no Android), sem chave. Funciona no Expo Go. O estado por extenso vira a sigla, e no Android a cidade vem de `subregion`.
+- **Digitar o endereço:** a pessoa escolhe a cidade entre as atendidas (`GET /public/cities`) e preenche rua, número, bairro, CEP opcional, complemento e referência.
+  - A API exige latitude e longitude, porque o back não geocodifica (`NoGeocoder`). Por isso o app procura "rua, número - bairro, cidade - UF" no geocodificador e manda o ponto achado.
+  - Sem ponto, avisa "Não achamos esse endereço no mapa" e não salva.
 - **Cidade:** vem do lugar geocodificado e precisa estar em `GET /public/cities` (comparação sem acento, com a UF). Fora da lista, ou se a API responder `CITY_NOT_SERVED` / `ADDRESS_OUTSIDE_CITY`, a tela vira "Ainda não chegamos em X" e envia um lead `CITY_REQUEST` (`POST /public/leads`).
 - **Editar** (`/enderecos/[id]`): o mesmo formulário, preenchido. Sem mexer no pino, salva com a cidade já gravada (`cityId`); mexendo, a cidade vem do lugar novo e passa de novo pela RN 3. Excluir pede confirmação.
 - **Ponto de referência** opcional, para o entregador achar a porta.

@@ -10,6 +10,7 @@ import { createStompGateway, websocketUrl } from './realtime/StompRealtimeGatewa
 import { NativeGoogleIdentity } from './auth/NativeGoogleIdentity';
 import { ExpoCurrentPosition } from './location/ExpoCurrentPosition';
 import { ExpoLocationTracker, setLocationSink } from './location/ExpoLocationTracker';
+import { DeviceGeocoder, FallbackGeocoder } from './maps/DeviceGeocoder';
 import { MapboxGeocoder } from './maps/MapboxGeocoder';
 import { NetInfoConnectivity } from './network/NetInfoConnectivity';
 import { HttpCourierRepository } from './repositories/HttpCourierRepository';
@@ -54,7 +55,7 @@ export function createAppStore() {
     google: new NativeGoogleIdentity(),
     addresses: new HttpAddressRepository(http),
     cities: new HttpCityRepository(http),
-    geocoder: new MapboxGeocoder(),
+    geocoder: new FallbackGeocoder(new MapboxGeocoder(), new DeviceGeocoder()),
     position: new ExpoCurrentPosition(),
     storefront: new HttpStorefrontRepository(http),
     cartStorage: new AsyncCartStorage(),
