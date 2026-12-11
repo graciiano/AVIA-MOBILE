@@ -1,5 +1,6 @@
 import type { Address, AddressDraft, City, GeocodedPlace } from '@/domain/entities/Address';
 import type { AppMode } from '@/domain/entities/AppMode';
+import type { StoreCard, StoreFilter } from '@/domain/entities/Store';
 import type { Role, User } from '@/domain/entities/User';
 import type { AuthResult, PushData, PushPermission, Tokens } from '@/domain/ports';
 
@@ -27,6 +28,7 @@ export function fakeDependencies(
     addresses?: Address[];
     cities?: City[];
     places?: GeocodedPlace[];
+    stores?: StoreCard[];
     pushPermission?: PushPermission;
     allowPush?: boolean;
     initialOpened?: PushData | null;
@@ -155,6 +157,22 @@ export function fakeDependencies(
         longitude: -44.88,
       })),
     },
+    storefront: {
+      list: jest.fn(async (_addressId: string, filter: StoreFilter, page: number) => {
+        const text = filter.query?.trim().toLowerCase();
+        const all = (options.stores ?? [aStore()]).filter(
+          (store) =>
+            (!text || store.name.toLowerCase().includes(text)) &&
+            (!filter.openNow || store.open) &&
+            (!filter.favoritesOnly || store.favorite) &&
+            (!filter.category || store.categories.includes(filter.category)),
+        );
+        const size = 20;
+        return { items: all.slice(page * size, page * size + size), page, size, total: all.length };
+      }),
+      favorite: jest.fn(async (_storeId: string) => undefined),
+      unfavorite: jest.fn(async (_storeId: string) => undefined),
+    },
     devices: {
       register: jest.fn(async (_token: string, _platform: 'ANDROID' | 'IOS') => undefined),
       unregister: jest.fn(async (_token: string) => undefined),
@@ -194,5 +212,25 @@ export const anAddress = (over: Partial<Address> = {}): Address => ({
   latitude: -20.14,
   longitude: -44.88,
   isDefault: true,
+  ...over,
+});
+
+export const aStore = (over: Partial<StoreCard> = {}): StoreCard => ({
+  id: 's-praca',
+  slug: 'pizzaria-da-praca',
+  name: 'Pizzaria da Praça',
+  description: 'Pizza no forno a lenha',
+  categories: ['PIZZERIA'],
+  open: true,
+  rating: 4.9,
+  ratingCount: 120,
+  isNew: false,
+  deliveryFee: 5,
+  minMinutes: 25,
+  maxMinutes: 35,
+  distanceMeters: 1200,
+  minOrderValue: 20,
+  allowsPickup: true,
+  favorite: false,
   ...over,
 });
