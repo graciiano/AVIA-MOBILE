@@ -116,3 +116,15 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 ## Ambientes
 
 `APP_ENV` (`local`, `staging`, `production`) define nome, bundle id, `scheme` e a exigência de API em HTTPS fora do local (`resolveAppVariant` no `app.config.ts`, testado em `tests/config`). Os perfis do `eas.json` fixam o `APP_ENV` e o ambiente de variáveis do EAS (`development`, `preview`, `production`). Comandos no README.
+
+## CI/CD (Infra 7/8)
+
+- **`ci.yml`** (PR e push em `develop` e `main`): `npm ci`, lint, typecheck, testes e `expo-doctor`. É o check obrigatório da `develop`.
+- **`preview.yml`** (merge na `develop`):
+  - gera o fingerprint do nativo (`eas fingerprint:generate`);
+  - se já existe um build de preview com o mesmo fingerprint, publica um **EAS Update** no canal `preview`;
+  - se não existe, gera um **build** novo de preview.
+  - Por enquanto só Android; o iOS entra com a conta Apple.
+- **`release.yml`** (tag `v*` que esteja na `main`): build de produção do Android. O `--auto-submit` e o iOS entram com as contas das lojas (Infra 8/8).
+- **`runtimeVersion`** pela política `fingerprint` e `updates.url` do projeto EAS: um update nunca cai num binário com nativo diferente. Cada perfil do `eas.json` tem um canal (`development`, `preview`, `production`).
+- Os dois workflows de publicação exigem o secret **`EXPO_TOKEN`** no repositório (token de acesso do Expo, criado pelo dono da conta). Sem ele, o `preview.yml` só registra um aviso e o `release.yml` falha com a explicação.

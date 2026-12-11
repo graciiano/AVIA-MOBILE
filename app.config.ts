@@ -70,6 +70,9 @@ const config: ExpoConfig = {
   slug: 'avia',
   owner: 'diogograciano',
   version: '0.1.0',
+  // EAS Update: uma atualização só chega a binários com o mesmo nativo (fingerprint).
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: variant.scheme,
