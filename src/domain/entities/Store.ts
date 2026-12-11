@@ -45,6 +45,12 @@ export type StoreCard = {
   favorite: boolean;
 };
 
+/** Loja aberta na tela dela: o card mais o que o checkout precisa saber. */
+export type StoreDetail = StoreCard & {
+  paymentMethods: string[];
+  halfPizzaRule: 'MAX' | 'AVERAGE' | null;
+};
+
 export type StorePage = { items: StoreCard[]; page: number; size: number; total: number };
 
 /** Filtros da vitrine (RN 5). Campos ausentes não filtram. */
@@ -93,6 +99,15 @@ export const formatMoney = (value: number) =>
     .toFixed(2)
     .replace('.', ',')
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+
+/** "4.9 ★ · 25–35 min · entrega R$ 5,00 · mín. R$ 20,00" (Figma C4). */
+export function storeDetailLine(store: StoreCard) {
+  const rating = store.isNew || store.rating == null ? 'Novo' : `${store.rating.toFixed(1)} ★`;
+  const fee =
+    store.deliveryFee === 0 ? 'entrega grátis' : `entrega ${formatMoney(store.deliveryFee)}`;
+  const min = store.minOrderValue > 0 ? ` · mín. ${formatMoney(store.minOrderValue)}` : '';
+  return `${rating} · ${store.minMinutes}–${store.maxMinutes} min · ${fee}${min}`;
+}
 
 /** "4.9 · 25–35 min · R$ 5,00" (ou "Novo" e "Entrega grátis"). */
 export function storeSummary(

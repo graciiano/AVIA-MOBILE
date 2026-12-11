@@ -14,6 +14,7 @@ import { HttpCityRepository } from './repositories/HttpCityRepository';
 import { HttpDeviceRepository } from './repositories/HttpDeviceRepository';
 import { HttpSessionRepository } from './repositories/HttpSessionRepository';
 import { HttpStorefrontRepository } from './repositories/HttpStorefrontRepository';
+import { AsyncCartStorage } from './storage/AsyncCartStorage';
 import { createDeviceId, SecurePreferenceStore, SecureTokenStore } from './storage/SecureStorage';
 
 /** Raiz de composição: liga as implementações da infra às portas e cria o store. */
@@ -35,6 +36,7 @@ export function createAppStore() {
     geocoder: new MapboxGeocoder(),
     position: new ExpoCurrentPosition(),
     storefront: new HttpStorefrontRepository(http),
+    cartStorage: new AsyncCartStorage(),
   });
   setLocationSink((position) => http.put('/couriers/me/location', position));
   http.onSessionExpired = () => store.dispatch(sessionExpired());

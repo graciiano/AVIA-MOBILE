@@ -15,6 +15,7 @@ import { useTheme, useThemedStyles } from '@/presentation/theme';
 
 import { EmptyState } from './EmptyState';
 import { FavoriteNotice } from './FavoriteNotice';
+import { CartBar } from '../store/CartBar';
 import { StoreList } from './StoreList';
 import { makeStyles } from './StoreScreens.styles';
 
@@ -149,6 +150,7 @@ export function StoreSearchScreen() {
           ) : null
         }
       />
+      <CartBar />
     </Screen>
   );
 }

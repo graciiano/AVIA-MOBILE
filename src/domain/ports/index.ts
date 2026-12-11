@@ -1,6 +1,8 @@
 import type { Address, AddressDraft, City, GeocodedPlace } from '../entities/Address';
 import type { AppMode } from '../entities/AppMode';
-import type { StoreFilter, StorePage } from '../entities/Store';
+import type { Cart } from '../entities/Cart';
+import type { Menu } from '../entities/Menu';
+import type { StoreDetail, StoreFilter, StorePage } from '../entities/Store';
 import type { User } from '../entities/User';
 
 /** Par de tokens da API. Só a infra e o armazenamento seguro tocam nisso (RN 15). */
@@ -130,4 +132,14 @@ export interface StorefrontRepository {
   list(addressId: string, filter: StoreFilter, page: number): Promise<StorePage>;
   favorite(storeId: string): Promise<void>;
   unfavorite(storeId: string): Promise<void>;
+  /** `GET /customer/stores/{id}?addressId=`: loja cotada para o endereço. */
+  get(storeId: string, addressId: string): Promise<StoreDetail>;
+  /** `GET /customer/stores/{id}/menu`. */
+  menu(storeId: string): Promise<Menu>;
+}
+
+/** Sacola guardada no aparelho (AsyncStorage): só ids, nomes e preços, nada sensível. */
+export interface CartStorage {
+  load(): Promise<Cart | null>;
+  save(cart: Cart | null): Promise<void>;
 }

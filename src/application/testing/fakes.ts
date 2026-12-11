@@ -1,6 +1,8 @@
 import type { Address, AddressDraft, City, GeocodedPlace } from '@/domain/entities/Address';
 import type { AppMode } from '@/domain/entities/AppMode';
-import type { StoreCard, StoreFilter } from '@/domain/entities/Store';
+import type { Cart } from '@/domain/entities/Cart';
+import type { Menu, MenuProduct } from '@/domain/entities/Menu';
+import type { StoreCard, StoreDetail, StoreFilter } from '@/domain/entities/Store';
 import type { Role, User } from '@/domain/entities/User';
 import type { AuthResult, PushData, PushPermission, Tokens } from '@/domain/ports';
 
@@ -29,6 +31,8 @@ export function fakeDependencies(
     cities?: City[];
     places?: GeocodedPlace[];
     stores?: StoreCard[];
+    menu?: Menu;
+    savedCart?: Cart | null;
     pushPermission?: PushPermission;
     allowPush?: boolean;
     initialOpened?: PushData | null;
@@ -39,6 +43,7 @@ export function fakeDependencies(
   let pushToken: string | null = null;
   let addresses: Address[] = options.addresses ?? [];
   let nextId = 1;
+  let savedCart: Cart | null = options.savedCart ?? null;
   let permission: PushPermission = options.pushPermission ?? 'undetermined';
   const tokenListeners = new Set<(token: string) => void>();
   const openedListeners = new Set<(data: PushData) => void>();
@@ -172,6 +177,19 @@ export function fakeDependencies(
       }),
       favorite: jest.fn(async (_storeId: string) => undefined),
       unfavorite: jest.fn(async (_storeId: string) => undefined),
+      get: jest.fn(async (storeId: string, _addressId: string): Promise<StoreDetail> => ({
+        ...((options.stores ?? [aStore()]).find((store) => store.id === storeId) ??
+          aStore({ id: storeId })),
+        paymentMethods: ['PIX', 'CASH'],
+        halfPizzaRule: 'MAX',
+      })),
+      menu: jest.fn(async (storeId: string): Promise<Menu> => options.menu ?? aMenu(storeId)),
+    },
+    cartStorage: {
+      load: jest.fn(async (): Promise<Cart | null> => savedCart),
+      save: jest.fn(async (cart: Cart | null) => {
+        savedCart = cart;
+      }),
     },
     devices: {
       register: jest.fn(async (_token: string, _platform: 'ANDROID' | 'IOS') => undefined),
@@ -180,7 +198,7 @@ export function fakeDependencies(
   } satisfies Dependencies;
   return {
     ...deps,
-    current: () => ({ tokens, lastMode, pushToken, addresses }),
+    current: () => ({ tokens, lastMode, pushToken, addresses, savedCart }),
     emitToken: (token: string) => tokenListeners.forEach((listener) => listener(token)),
     emitOpened: (data: PushData) => openedListeners.forEach((listener) => listener(data)),
   };
@@ -233,4 +251,88 @@ export const aStore = (over: Partial<StoreCard> = {}): StoreCard => ({
   allowsPickup: true,
   favorite: false,
   ...over,
+});
+
+export const aProduct = (over: Partial<MenuProduct> = {}): MenuProduct => ({
+  id: 'p-marg',
+  name: 'Pizza Margherita M',
+  description: 'Molho de tomate, muçarela e manjericão.',
+  photoUrl: null,
+  price: 52.9,
+  promoPrice: null,
+  currentPrice: 52.9,
+  available: true,
+  adultOnly: false,
+  tags: [],
+  prepMinutes: 30,
+  optionGroups: [
+    {
+      id: 'massa',
+      name: 'Escolha a massa',
+      minSelect: 1,
+      maxSelect: 1,
+      flavor: false,
+      options: [
+        { id: 'trad', name: 'Tradicional', extraPrice: 0, available: true },
+        { id: 'fina', name: 'Fina', extraPrice: 0, available: true },
+        { id: 'integral', name: 'Integral', extraPrice: 4, available: true },
+      ],
+    },
+    {
+      id: 'adicionais',
+      name: 'Adicionais',
+      minSelect: 0,
+      maxSelect: 2,
+      flavor: false,
+      options: [
+        { id: 'borda', name: 'Borda de catupiry', extraPrice: 8, available: true },
+        { id: 'bacon', name: 'Bacon extra', extraPrice: 6, available: true },
+        { id: 'azeitona', name: 'Azeitona', extraPrice: 2, available: false },
+      ],
+    },
+  ],
+  ...over,
+});
+
+export const aMenu = (storeId = 's-praca'): Menu => ({
+  storeId,
+  categories: [
+    {
+      id: 'cat-pizzas',
+      name: 'Pizzas',
+      products: [
+        aProduct(),
+        aProduct({
+          id: 'p-cala',
+          name: 'Pizza Calabresa G',
+          price: 54.9,
+          promoPrice: 44.9,
+          currentPrice: 44.9,
+          optionGroups: [],
+        }),
+      ],
+    },
+    {
+      id: 'cat-bebidas',
+      name: 'Bebidas',
+      products: [
+        aProduct({
+          id: 'p-cerveja',
+          name: 'Cerveja Original 600 ml',
+          price: 14,
+          currentPrice: 14,
+          adultOnly: true,
+          optionGroups: [],
+        }),
+        aProduct({
+          id: 'p-suco',
+          name: 'Suco de laranja',
+          price: 9,
+          currentPrice: 9,
+          available: false,
+          optionGroups: [],
+        }),
+      ],
+    },
+  ],
 });

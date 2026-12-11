@@ -147,6 +147,39 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - **Query:** `storeQuery()` no domínio só manda os filtros ativos (`maxFee=0` para "Entrega grátis").
 - **Pendente:** foto de capa e logo das lojas (a API ainda não devolve) e o selo "TURBO" do Figma (sem regra definida).
 
+### Loja, produto e sacola (Telas 3/13, RN 4.3, RN 4.4 e RN 5)
+
+- **Rotas** (modo cliente):
+  - `/lojas/[id]` (loja);
+  - `/lojas/[id]/produto/[productId]` (modal);
+  - `/sacola`;
+  - `/checkout` (placeholder até as Telas 4/13).
+
+  O card da vitrine abre a loja. `/loja` continua sendo o modo loja.
+- **Loja:**
+  - `catalogSlice` busca juntos `GET /customer/stores/{id}?addressId=` e `GET .../menu`, e guarda por loja;
+  - chips de categoria no topo levam à seção e acompanham a rolagem;
+  - esgotado aparece apagado e não abre;
+  - loja fechada mostra o cardápio sem deixar pedir (RN 4.3).
+- **Produto:**
+  - rádio quando o máximo do grupo é 1, contador por opção quando é maior;
+  - "OBRIGATÓRIO" até atingir o mínimo;
+  - o primeiro item disponível já vem marcado em grupos de 1 obrigatório;
+  - observação, quantidade e selo +18;
+  - "Adicionar" só com todos os mínimos, o produto disponível e a loja aberta.
+- **Preço** (`domain/entities/Menu.ts`): igual ao `CatalogMenuPricing` do back.
+  - Complementos são somados, contando o contador.
+  - Grupos de sabor (`flavor`) seguem a regra da loja: o maior (`MAX`, padrão) ou a média arredondada ao centavo (`AVERAGE`).
+  - Contas em centavos. O servidor recalcula tudo no checkout (RN 7.2): o preço do app é só para mostrar.
+- **Sacola** (`domain/entities/Cart.ts` e `cartSlice`):
+  - de uma loja só (RN 5): item de outra loja pergunta "Esvaziar a sacola e começar de novo?";
+  - itens iguais (produto, complementos e observação) se juntam; zerar o último item apaga a sacola;
+  - fica no AsyncStorage (`AsyncCartStorage`, chave `avia.cart.v1`), com ids, nomes e preços, nada sensível;
+  - ao abrir a sacola, `refreshCart` confere com o cardápio atual: preço novo e itens esgotados. Esgotado sai do subtotal e bloqueia o "Continuar";
+  - a barra "Ver sacola · n itens · R$" aparece no início, na busca e na loja da sacola.
+- **Fora daqui (Telas 4/13):** entrega, taxa de serviço, cupom, gorjeta e aceite do +18.
+- **Pendente:** foto dos produtos e capa da loja (a API devolve `photoUrl`, mas ainda não há upload no painel).
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.

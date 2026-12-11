@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { loadAddresses, selectDefaultAddress } from '@/application/address/addressSlice';
+import { hydrateCart } from '@/application/cart/cartSlice';
 import { loadStores } from '@/application/storefront/storefrontSlice';
 import {
   selectAddresses,
@@ -17,6 +18,7 @@ import { useTheme, useThemedStyles } from '@/presentation/theme';
 
 import { EmptyState } from './EmptyState';
 import { FavoriteNotice } from './FavoriteNotice';
+import { CartBar } from '../store/CartBar';
 import { StoreList } from './StoreList';
 import { makeStyles } from './StoreScreens.styles';
 
@@ -41,6 +43,7 @@ export function StoreHomeScreen() {
 
   useEffect(() => {
     dispatch(loadAddresses());
+    dispatch(hydrateCart());
   }, [dispatch]);
 
   const addressId = address?.id ?? null;
@@ -153,6 +156,7 @@ export function StoreHomeScreen() {
           ) : null
         }
       />
+      <CartBar />
     </Screen>
   );
 }

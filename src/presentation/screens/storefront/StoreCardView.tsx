@@ -11,17 +11,20 @@ import { makeStyles } from './StoreCardView.styles';
 export function StoreCardView({
   store,
   onToggleFavorite,
+  onOpen,
 }: {
   store: StoreCard;
   onToggleFavorite: (store: StoreCard) => void;
+  onOpen?: (store: StoreCard) => void;
 }) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const summary = storeSummary(store);
   return (
-    <View
+    <Pressable
       style={[styles.card, !store.open && styles.closed]}
-      accessible
+      accessibilityRole="button"
+      onPress={() => onOpen?.(store)}
       accessibilityLabel={`${store.name}, ${store.open ? 'aberto' : 'fechado'}, ${summary}`}
     >
       <View style={styles.cover} />
@@ -63,6 +66,6 @@ export function StoreCardView({
           </AppText>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }

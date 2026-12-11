@@ -13,6 +13,8 @@ import {
   type Feed,
   type FeedKey,
 } from '@/application/storefront/storefrontSlice';
+import { useRouter } from 'expo-router';
+
 import { useAppDispatch } from '@/application/store';
 import type { StoreCard } from '@/domain/entities/Store';
 import { useTheme, useThemedStyles } from '@/presentation/theme';
@@ -35,11 +37,13 @@ export function StoreList({
   onRefresh: () => void;
 }) {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const renderItem: ListRenderItem<StoreCard> = ({ item }) => (
     <StoreCardView
       store={item}
+      onOpen={(store) => router.push({ pathname: '/lojas/[id]', params: { id: store.id } })}
       onToggleFavorite={(store) =>
         dispatch(toggleFavorite({ storeId: store.id, favorite: !store.favorite }))
       }
