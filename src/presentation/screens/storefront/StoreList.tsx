@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 
 import { useAppDispatch } from '@/application/store';
 import type { StoreCard } from '@/domain/entities/Store';
+import { ListSkeleton } from '@/presentation/components';
 import { useTheme, useThemedStyles } from '@/presentation/theme';
 
 import { makeStyles } from './StoreScreens.styles';
@@ -58,11 +59,7 @@ export function StoreList({
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       ListHeaderComponent={header}
       ListEmptyComponent={
-        feed.status === 'loading' ? (
-          <ActivityIndicator color={theme.colors.primary} />
-        ) : (
-          (empty ?? undefined)
-        )
+        feed.status === 'loading' ? <ListSkeleton label="Carregando lojas" /> : (empty ?? undefined)
       }
       ListFooterComponent={
         feed.status === 'loadingMore' ? (

@@ -280,6 +280,20 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
   - só até 48 h depois da entrega (ou da devolução): depois disso o botão some e a tela explica. A API confere de novo (`SUPPORT_WINDOW_CLOSED`).
 - **HttpClient:** um corpo `FormData` vai sem `Content-Type`, e o fetch monta o boundary.
 
+### Perfil, termos, sem conexão e carregando (Telas 7/13, RN 2.0, RN 2 e RN 15)
+
+- **Perfil (F4)**: `screens/account/ProfileScreen`, na aba `cliente/perfil`. Mostra nome e e-mail, telefone de contato editável (`savePhone`, com a mesma máscara do checkout), vincular ou desvincular o Google, `PushPrimerCard`, Meus endereços, Trocar modo (só com mais de um modo), termos, exportar meus dados e sair.
+- **Google**: `GET /me` traz `hasPassword` e `googleLinked`. `linkGoogle` abre o seletor do Google e manda o ID token para `POST /me/identities/google`; `unlinkGoogle` chama `DELETE`. O botão de desvincular só aparece quando sobra outra forma de entrar (`canUnlinkGoogle`: e-mail ou senha). É a mesma regra da API, que responde `LAST_LOGIN_METHOD`.
+- **Exportar (LGPD)**: `GET /me/data-export` vira JSON e vai para o compartilhamento do sistema (`Share`). O app não grava o arquivo.
+- **Excluir a conta**: confirmação dupla, primeiro o aviso e depois digitar EXCLUIR. Chama `POST /me/account-deletion` com `confirmation=EXCLUIR` e, se der certo, `signOut`. As recusas da API (`ORDERS_IN_PROGRESS`, `ACCOUNT_HAS_OTHER_ROLES`) aparecem no próprio bloco.
+- **Termos (RN 15)**: `restoreSession` consulta `GET /me/terms`. Se a conta não aceitou a versão vigente, `session.termsVersion` fica preenchido e a guarda `terms` libera só a rota `termos`. Em `TermsScreen` a pessoa lê os termos e toca em "Li e aceito" (`POST /me/terms`), ou sai. Qualquer chamada logada que volte com `TERMS_VERSION_OUTDATED` dispara `checkTerms` por `HttpClient.onTermsOutdated` e cai na mesma tela.
+- **Sem conexão (F5)**:
+  - Porta `Connectivity`, com o adaptador `NetInfoConnectivity` (`@react-native-community/netinfo`). O app só fica offline quando não há rede ou quando a internet foi dada como inalcançável.
+  - `watchConnectivity`, iniciado no `RootNavigator`, mantém `connectivity.online` e conta `reconnects`. O `OfflineBanner` global aparece no topo.
+  - Quando a internet volta, o início, Meus pedidos e o acompanhamento recarregam (eles dependem de `reconnects`). Se a primeira carga tinha falhado (tela `indisponivel`), a sessão é tentada de novo sozinha. A tela `indisponivel` continua com o botão "Tentar de novo".
+- **Carregando (F6)**: `Skeleton` e `ListSkeleton` nas listas de lojas e de pedidos. Eles pulsam e param com "reduzir movimento".
+- **Nativo**: o NetInfo é um módulo nativo, então precisa de um novo build do dev client.
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.

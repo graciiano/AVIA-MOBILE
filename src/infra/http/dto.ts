@@ -17,6 +17,8 @@ export type MeDto = {
   phoneVerified: boolean;
   canPlaceOrders: boolean;
   roles: Role[];
+  hasPassword?: boolean;
+  googleLinked?: boolean | null;
 };
 
 /** Resposta de login e de refresh. */

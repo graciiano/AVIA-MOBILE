@@ -2,6 +2,7 @@ import type {
   AddressRepository,
   AuthRepository,
   CartStorage,
+  Connectivity,
   ChatRepository,
   CityRepository,
   CurrentPosition,
@@ -41,6 +42,7 @@ export type Dependencies = {
   realtime: RealtimeGateway;
   reviews: ReviewRepository;
   support: SupportRepository;
+  connectivity: Connectivity;
   /** Chave aleatória (idempotência do checkout). */
   newKey: () => string;
 };

@@ -3,11 +3,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 
+import { watchConnectivity } from '@/application/connectivity/connectivitySlice';
 import { routeGuards } from '@/application/navigation/routeGuards';
 import { enablePush, listenPush } from '@/application/push/pushSlice';
 import { restoreSession } from '@/application/session/sessionSlice';
 import { selectSession, useAppDispatch, useAppSelector } from '@/application/store';
 import { routeForNotification } from '@/domain/notifications/notificationRoute';
+import { OfflineBanner } from '@/presentation/components';
 import { useTheme } from '@/presentation/theme';
 
 /**
@@ -25,6 +27,8 @@ export function RootNavigator() {
     dispatch(restoreSession());
   }, [dispatch]);
 
+  useEffect(() => dispatch(watchConnectivity()), [dispatch]);
+
   useEffect(() => {
     if (!guard.loading) SplashScreen.hideAsync().catch(() => undefined);
   }, [guard.loading]);
@@ -33,6 +37,7 @@ export function RootNavigator() {
 
   return (
     <>
+      <OfflineBanner />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -47,6 +52,9 @@ export function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={guard.auth}>
           <Stack.Screen name="entrar" />
+        </Stack.Protected>
+        <Stack.Protected guard={guard.terms}>
+          <Stack.Screen name="termos" />
         </Stack.Protected>
         <Stack.Protected guard={guard.cliente}>
           <Stack.Screen name="cliente" />

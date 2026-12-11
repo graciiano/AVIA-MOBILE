@@ -41,6 +41,25 @@ export interface SessionRepository {
   updatePhone(phone: string): Promise<User>;
   /** Encerra a sessão deste aparelho na API. Idempotente. */
   logout(): Promise<void>;
+  /** `GET /me/terms`: versão vigente dos termos e se a conta já aceitou (RN 15). */
+  termsStatus(): Promise<TermsStatus>;
+  acceptTerms(version: string): Promise<TermsStatus>;
+  /** `POST /me/identities/google` com o ID token do Google. */
+  linkGoogle(idToken: string): Promise<void>;
+  /** `DELETE /me/identities/google` (422 `LAST_LOGIN_METHOD`). */
+  unlinkGoogle(): Promise<void>;
+  /** `GET /me/data-export`: meus dados em JSON (LGPD, RN 15). */
+  exportData(): Promise<string>;
+  /** `POST /me/account-deletion` com `confirmation=EXCLUIR`. Irreversível. */
+  deleteAccount(): Promise<void>;
+}
+
+export type TermsStatus = { currentVersion: string; upToDate: boolean };
+
+/** Internet do aparelho (NetInfo). */
+export interface Connectivity {
+  /** Avisa já com o estado atual e a cada mudança. Devolve a função para parar. */
+  subscribe(listener: (online: boolean) => void): () => void;
 }
 
 export type EmailCodeSent = { expiresIn: number; resendIn: number };

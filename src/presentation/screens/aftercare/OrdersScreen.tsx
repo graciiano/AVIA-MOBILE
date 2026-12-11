@@ -3,11 +3,16 @@ import { useEffect } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 
 import { loadHistory } from '@/application/aftercare/aftercareSlice';
-import { selectAftercare, useAppDispatch, useAppSelector } from '@/application/store';
+import {
+  selectAftercare,
+  selectConnectivity,
+  useAppDispatch,
+  useAppSelector,
+} from '@/application/store';
 import { shortDate, STATUS_LABELS } from '@/domain/entities/Aftercare';
 import { formatMoney } from '@/domain/entities/Store';
 import { isActive } from '@/domain/entities/Tracking';
-import { AppText, Button, Screen } from '@/presentation/components';
+import { AppText, Button, ListSkeleton, Screen } from '@/presentation/components';
 import { useTheme, useThemedStyles } from '@/presentation/theme';
 
 import { makeStyles } from './AftercareScreens.styles';
@@ -24,10 +29,11 @@ export function OrdersScreen() {
   const theme = useTheme();
   const { history } = useAppSelector(selectAftercare);
   const reorderState = useReorder();
+  const { reconnects } = useAppSelector(selectConnectivity);
 
   useEffect(() => {
     dispatch(loadHistory({ reset: true }));
-  }, [dispatch]);
+  }, [dispatch, reconnects]);
 
   if (history.status === 'error' && history.items.length === 0) {
     return (
@@ -64,10 +70,7 @@ export function OrdersScreen() {
               Você ainda não fez pedidos. Quando fizer, eles aparecem aqui.
             </AppText>
           ) : (
-            <ActivityIndicator
-              color={theme.colors.primary}
-              accessibilityLabel="Carregando pedidos"
-            />
+            <ListSkeleton label="Carregando pedidos" />
           )
         }
         renderItem={({ item: order }) => (

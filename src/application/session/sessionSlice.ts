@@ -21,22 +21,39 @@ export type SessionState = {
   status: SessionStatus;
   user: User | null;
   mode: AppMode | null;
+  /** Versão dos termos que falta aceitar (RN 15); enquanto houver, o app só mostra o aceite. */
+  termsVersion: string | null;
 };
 
-const initialState: SessionState = { status: 'loading', user: null, mode: null };
+const initialState: SessionState = {
+  status: 'loading',
+  user: null,
+  mode: null,
+  termsVersion: null,
+};
+
+/** Versão a aceitar, ou `null` se está em dia (ou se não deu para consultar). */
+const pendingTerms = async (extra: Dependencies) => {
+  const terms = await extra.session.termsStatus().catch(() => null);
+  return terms && !terms.upToDate ? terms.currentVersion : null;
+};
 
 type ThunkConfig = { extra: Dependencies };
 
 /** Ao abrir o app: tokens do armazenamento seguro → `GET /me` → modo. */
 export const restoreSession = createAsyncThunk<
-  { user: User; lastMode: AppMode | null } | null,
+  { user: User; lastMode: AppMode | null; termsVersion: string | null } | null,
   void,
   ThunkConfig
 >('session/restore', async (_, { extra }) => {
   if (!(await extra.tokens.load())) return null;
   try {
     const user = await extra.session.me();
-    return { user, lastMode: await extra.preferences.getLastMode() };
+    return {
+      user,
+      lastMode: await extra.preferences.getLastMode(),
+      termsVersion: await pendingTerms(extra),
+    };
   } catch (error) {
     if (isDomainError(error, CLIENT_ERROR_CODES.unauthenticated)) {
       await extra.tokens.clear();
@@ -95,6 +112,86 @@ export const signOut = createAsyncThunk<void, void, ThunkConfig>(
   },
 );
 
+/** Uma chamada voltou com TERMS_VERSION_OUTDATED: confere a versão e abre o aceite. */
+export const checkTerms = createAsyncThunk<string | null, void, ThunkConfig>(
+  'session/checkTerms',
+  async (_, { extra }) => pendingTerms(extra),
+);
+
+export const acceptTerms = createAsyncThunk<
+  string | null,
+  string,
+  ThunkConfig & { rejectValue: ErrorState }
+>('session/acceptTerms', async (version, { extra, rejectWithValue }) => {
+  try {
+    const status = await extra.session.acceptTerms(version);
+    return status.upToDate ? null : status.currentVersion;
+  } catch (error) {
+    const state = toErrorState(error);
+    // Saiu outra versão enquanto a tela estava aberta: mostra a nova.
+    if (state.code === 'TERMS_VERSION_OUTDATED') return pendingTerms(extra);
+    return rejectWithValue(state);
+  }
+});
+
+export type LinkResult = 'linked' | 'canceled';
+
+/** Vincula o Google à conta logada (o seletor do Google abre no aparelho). */
+export const linkGoogle = createAsyncThunk<
+  { result: LinkResult; user: User | null },
+  void,
+  ThunkConfig & { rejectValue: ErrorState }
+>('session/linkGoogle', async (_, { extra, rejectWithValue }) => {
+  try {
+    const idToken = await extra.google.signIn();
+    if (!idToken) return { result: 'canceled', user: null };
+    await extra.session.linkGoogle(idToken);
+    return { result: 'linked', user: await extra.session.me() };
+  } catch (error) {
+    return rejectWithValue(toErrorState(error));
+  }
+});
+
+export const unlinkGoogle = createAsyncThunk<User, void, ThunkConfig & { rejectValue: ErrorState }>(
+  'session/unlinkGoogle',
+  async (_, { extra, rejectWithValue }) => {
+    try {
+      await extra.session.unlinkGoogle();
+      await extra.google.signOut().catch(() => undefined);
+      return await extra.session.me();
+    } catch (error) {
+      return rejectWithValue(toErrorState(error));
+    }
+  },
+);
+
+/** Meus dados em JSON (LGPD, RN 15); a tela entrega para o compartilhamento do sistema. */
+export const exportMyData = createAsyncThunk<
+  string,
+  void,
+  ThunkConfig & { rejectValue: ErrorState }
+>('session/exportData', async (_, { extra, rejectWithValue }) => {
+  try {
+    return await extra.session.exportData();
+  } catch (error) {
+    return rejectWithValue(toErrorState(error));
+  }
+});
+
+/** Exclui a conta (irreversível, RN 15) e sai do aparelho. */
+export const deleteAccount = createAsyncThunk<
+  void,
+  void,
+  ThunkConfig & { rejectValue: ErrorState }
+>('session/deleteAccount', async (_, { extra, dispatch, rejectWithValue }) => {
+  try {
+    await extra.session.deleteAccount();
+  } catch (error) {
+    return rejectWithValue(toErrorState(error));
+  }
+  await dispatch(signOut());
+});
+
 const started = (state: SessionState, user: User, lastMode: AppMode | null) => {
   state.status = 'authenticated';
   state.user = user;
@@ -105,6 +202,7 @@ const ended = (state: SessionState) => {
   state.status = 'anonymous';
   state.user = null;
   state.mode = null;
+  state.termsVersion = null;
 };
 
 const sessionSlice = createSlice({
@@ -127,8 +225,22 @@ const sessionSlice = createSlice({
         state.status = 'loading';
       })
       .addCase(restoreSession.fulfilled, (state, { payload }) => {
-        if (payload) started(state, payload.user, payload.lastMode);
-        else ended(state);
+        if (payload) {
+          started(state, payload.user, payload.lastMode);
+          state.termsVersion = payload.termsVersion;
+        } else ended(state);
+      })
+      .addCase(checkTerms.fulfilled, (state, { payload }) => {
+        if (state.status === 'authenticated') state.termsVersion = payload;
+      })
+      .addCase(acceptTerms.fulfilled, (state, { payload }) => {
+        state.termsVersion = payload;
+      })
+      .addCase(linkGoogle.fulfilled, (state, { payload }) => {
+        if (payload.user) state.user = payload.user;
+      })
+      .addCase(unlinkGoogle.fulfilled, (state, { payload }) => {
+        state.user = payload;
       })
       .addCase(restoreSession.rejected, (state) => {
         state.status = 'unavailable';
