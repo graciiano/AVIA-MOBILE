@@ -2,6 +2,7 @@ import { DomainError } from '@/domain/errors/DomainError';
 import type { CurrentDelivery, Offer } from '@/domain/entities/Delivery';
 import type { LedgerEntry, Statement } from '@/domain/entities/Earnings';
 import type { Membership, StaffOrder } from '@/domain/entities/StaffOrder';
+import type { OperationStatus, StockProduct } from '@/domain/entities/StoreOperation';
 import type { Address, AddressDraft, City, GeocodedPlace } from '@/domain/entities/Address';
 import type { AppMode } from '@/domain/entities/AppMode';
 import type {
@@ -176,6 +177,11 @@ export function fakeDependencies(
     storeOrders?: StaffOrder[];
     /** Erro da próxima ação na fila (ex.: o pedido já foi cancelado). */
     storeOrderError?: { code: string; message: string };
+    /** Situação da loja e cardápio para pausar e marcar esgotados. */
+    operation?: OperationStatus;
+    stock?: StockProduct[];
+    /** Erro das chaves de disponibilidade. */
+    stockError?: { code: string; message: string };
     /** Extrato do entregador (mais recentes primeiro). */
     statement?: { balance: number; entries: LedgerEntry[] };
   } = {},
@@ -225,6 +231,12 @@ export function fakeDependencies(
   };
   let staffOrders: StaffOrder[] = [...(options.storeOrders ?? [])];
   let alertPlaying = false;
+  let operation: OperationStatus = options.operation ?? {
+    open: true,
+    paused: false,
+    pauseReason: null,
+    pausedUntil: null,
+  };
   const moveOrder = (orderId: string, status: StaffOrder['status']): StaffOrder => {
     if (options.storeOrderError) {
       throw new DomainError(options.storeOrderError.code, options.storeOrderError.message);
@@ -487,6 +499,38 @@ export function fakeDependencies(
       }),
       handOver: jest.fn(async (_storeId: string, orderId: string) =>
         moveOrder(orderId, 'DELIVERED'),
+      ),
+    },
+    storeOperation: {
+      status: jest.fn(async (_storeId: string) => operation),
+      pause: jest.fn(async (_storeId: string, reason: string, minutes: number | null) => {
+        operation = {
+          open: false,
+          paused: true,
+          pauseReason: reason,
+          pausedUntil:
+            minutes === null ? null : new Date(Date.now() + minutes * 60_000).toISOString(),
+        };
+        return operation;
+      }),
+      resume: jest.fn(async (_storeId: string) => {
+        operation = { open: true, paused: false, pauseReason: null, pausedUntil: null };
+        return operation;
+      }),
+      products: jest.fn(async (_storeId: string) => options.stock ?? []),
+      setProductAvailability: jest.fn(
+        async (_storeId: string, _productId: string, _available: boolean) => {
+          if (options.stockError) {
+            throw new DomainError(options.stockError.code, options.stockError.message);
+          }
+        },
+      ),
+      setOptionAvailability: jest.fn(
+        async (_storeId: string, _optionId: string, _available: boolean) => {
+          if (options.stockError) {
+            throw new DomainError(options.stockError.code, options.stockError.message);
+          }
+        },
       ),
     },
     alert: {

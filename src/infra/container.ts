@@ -16,6 +16,7 @@ import { HttpCourierRepository } from './repositories/HttpCourierRepository';
 import { HttpPresenceRepository } from './repositories/HttpPresenceRepository';
 import { HttpDeliveryRepository } from './repositories/HttpDeliveryRepository';
 import { HttpEarningsRepository } from './repositories/HttpEarningsRepository';
+import { HttpStoreOperationRepository } from './repositories/HttpStoreOperationRepository';
 import { HttpStoreOrderRepository } from './repositories/HttpStoreOrderRepository';
 import { ExpoAlertSound } from './sound/ExpoAlertSound';
 import { FilePhotoCache } from './storage/FilePhotoCache';
@@ -68,6 +69,7 @@ export function createAppStore() {
     deliveries: new HttpDeliveryRepository(http),
     earnings: new HttpEarningsRepository(http),
     storeOrders: new HttpStoreOrderRepository(http),
+    storeOperation: new HttpStoreOperationRepository(http),
     alert: new ExpoAlertSound(),
     connectivity: new NetInfoConnectivity(),
     newKey: () => Crypto.randomUUID(),
