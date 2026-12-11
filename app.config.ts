@@ -76,10 +76,13 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: variant.bundleId,
+    // Arquivos do Firebase: variáveis de arquivo do EAS (secret), nunca no repositório (RN 15).
+    googleServicesFile: process.env.GOOGLE_SERVICE_INFO_PLIST,
     supportsTablet: false,
   },
   android: {
     package: variant.bundleId,
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
     adaptiveIcon: {
       backgroundColor: INK,
       foregroundImage: './assets/images/android-icon-foreground.png',
