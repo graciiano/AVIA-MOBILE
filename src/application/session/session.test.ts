@@ -114,10 +114,10 @@ describe('guardas de rota', () => {
     });
     expect(
       routeGuards({ status: 'authenticated', user: aUser(['CUSTOMER']), mode: 'cliente' }),
-    ).toMatchObject({ auth: false, cliente: true, loja: false, modeSelect: false });
+    ).toMatchObject({ auth: false, cliente: true, loja: false, modeSelect: false, inMode: true });
     expect(
       routeGuards({ status: 'authenticated', user: aUser(['CUSTOMER', 'COURIER']), mode: null }),
-    ).toMatchObject({ cliente: false, entregador: false, modeSelect: true });
+    ).toMatchObject({ cliente: false, entregador: false, modeSelect: true, inMode: false });
     expect(
       routeGuards({ status: 'authenticated', user: aUser(['INTERNAL_OPS']), mode: null }),
     ).toMatchObject({ noAccess: true, modeSelect: false });

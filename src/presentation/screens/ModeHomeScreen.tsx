@@ -4,6 +4,7 @@ import { availableModes, type AppMode } from '@/domain/entities/AppMode';
 import { AppText, Button, Screen } from '@/presentation/components';
 
 import { MODE_LABELS } from './modeLabels';
+import { PushPrimerCard } from './push/PushPrimerCard';
 
 /** Início provisório de cada modo, até as telas de cada perfil. */
 export function ModeHomeScreen({ mode }: { mode: AppMode }) {
@@ -19,6 +20,7 @@ export function ModeHomeScreen({ mode }: { mode: AppMode }) {
       <AppText variant="bodyLg" color="onSurfaceVariant">
         Olá, {user?.name}. {MODE_LABELS[mode].description}: em construção.
       </AppText>
+      <PushPrimerCard />
       {canSwitch && (
         <Button title="Trocar modo" variant="secondary" onPress={() => dispatch(modeCleared())} />
       )}

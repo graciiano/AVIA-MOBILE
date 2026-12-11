@@ -109,6 +109,7 @@ const config: ExpoConfig = {
       },
     ],
     'expo-secure-store',
+    ['expo-notifications', { defaultChannel: 'pedidos' }],
   ],
   experiments: {
     typedRoutes: true,

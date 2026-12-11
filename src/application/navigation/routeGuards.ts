@@ -18,6 +18,8 @@ export type RouteGuards = {
   noAccess: boolean;
   /** Seletor de modo: quem tem mais de um modo e ainda não escolheu (ou pediu para trocar). */
   modeSelect: boolean;
+  /** Telas empilhadas sobre o modo ativo (ex.: o pedido aberto por uma notificação). */
+  inMode: boolean;
 };
 
 export function routeGuards({ status, user, mode }: SessionState): RouteGuards {
@@ -32,5 +34,6 @@ export function routeGuards({ status, user, mode }: SessionState): RouteGuards {
     loja: signedIn && mode === 'loja',
     noAccess: signedIn && modes.length === 0,
     modeSelect: signedIn && modes.length > 1 && mode === null,
+    inMode: signedIn && mode !== null,
   };
 }

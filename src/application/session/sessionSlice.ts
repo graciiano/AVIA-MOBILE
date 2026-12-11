@@ -6,6 +6,7 @@ import { CLIENT_ERROR_CODES, isDomainError } from '@/domain/errors/DomainError';
 import type { Tokens } from '@/domain/ports';
 
 import type { Dependencies } from '../dependencies';
+import { unregisterPush } from '../push/pushSlice';
 
 /**
  * - `loading`: lendo a sessão guardada ao abrir o app.
@@ -63,10 +64,11 @@ export const chooseMode = createAsyncThunk<AppMode, AppMode, ThunkConfig>(
   },
 );
 
-/** Sair: avisa a API (se der) e apaga tudo do aparelho. */
+/** Sair: tira o token de push e avisa a API (se der) e apaga tudo do aparelho. */
 export const signOut = createAsyncThunk<void, void, ThunkConfig>(
   'session/signOut',
   async (_, { extra }) => {
+    await unregisterPush(extra).catch(() => undefined);
     try {
       await extra.session.logout();
     } catch {

@@ -15,6 +15,9 @@ export interface TokenStore {
 export interface PreferenceStore {
   getLastMode(): Promise<AppMode | null>;
   setLastMode(mode: AppMode): Promise<void>;
+  /** Último token de push registrado na API, para remover no logout. */
+  getPushToken(): Promise<string | null>;
+  setPushToken(token: string | null): Promise<void>;
 }
 
 /** Conta logada. */
@@ -35,4 +38,32 @@ export type AuthResult = { tokens: Tokens; user: User; newUser: boolean };
 export interface AuthRepository {
   requestEmailCode(email: string): Promise<EmailCodeSent>;
   verifyEmailCode(input: { email: string; code: string; signup?: SignupData }): Promise<AuthResult>;
+}
+
+export type DevicePlatform = 'ANDROID' | 'IOS';
+
+export type PushPermission = 'granted' | 'denied' | 'undetermined';
+
+/** Dados que o back manda junto do push (FcmPushSender): `type`, `orderId` etc. */
+export type PushData = Record<string, unknown>;
+
+/** Notificações do sistema (FCM no Android; APNs no iOS, ver docs/adr/0002-push.md). */
+export interface PushMessaging {
+  permission(): Promise<PushPermission>;
+  /** Abre o pedido do sistema. Devolve se ficou liberado. */
+  requestPermission(): Promise<boolean>;
+  /** Token do aparelho para o FCM, ou `null` onde não há push (simulador, Expo Go, web). */
+  deviceToken(): Promise<{ token: string; platform: DevicePlatform } | null>;
+  /** O sistema trocou o token. Devolve a função para parar de ouvir. */
+  onTokenChange(listener: (token: string) => void): () => void;
+  /** A pessoa tocou numa notificação (com o app aberto ou em segundo plano). */
+  onOpened(listener: (data: PushData) => void): () => void;
+  /** Notificação que abriu o app fechado, se houver. */
+  initialOpened(): Promise<PushData | null>;
+}
+
+/** `PUT` e `DELETE /api/v1/me/device-token`. */
+export interface DeviceRepository {
+  register(token: string, platform: DevicePlatform): Promise<void>;
+  unregister(token: string): Promise<void>;
 }

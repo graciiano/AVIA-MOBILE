@@ -3,7 +3,9 @@ import { makeStore } from '@/application/store';
 
 import { API_URL } from './config';
 import { HttpClient } from './http/HttpClient';
+import { ExpoPushMessaging } from './push/ExpoPushMessaging';
 import { HttpAuthRepository } from './repositories/HttpAuthRepository';
+import { HttpDeviceRepository } from './repositories/HttpDeviceRepository';
 import { HttpSessionRepository } from './repositories/HttpSessionRepository';
 import { createDeviceId, SecurePreferenceStore, SecureTokenStore } from './storage/SecureStorage';
 
@@ -17,6 +19,8 @@ export function createAppStore() {
     tokens,
     preferences: new SecurePreferenceStore(),
     session: new HttpSessionRepository(http, tokens),
+    push: new ExpoPushMessaging(),
+    devices: new HttpDeviceRepository(http),
   });
   http.onSessionExpired = () => store.dispatch(sessionExpired());
   return store;

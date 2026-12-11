@@ -39,6 +39,7 @@ async function openApp(deps: ReturnType<typeof fakeDependencies>) {
       loja: page('loja'),
       'sem-acesso': page('sem-acesso'),
       modo: page('modo'),
+      'pedido/[id]': page('pedido'),
     },
     { initialUrl: '/' },
   );
@@ -106,5 +107,20 @@ describe('seletor de modo', () => {
       await store.dispatch(chooseMode('loja'));
     });
     expect(await screen.findByText('tela:loja')).toBeOnTheScreen();
+  });
+
+  it('tocar numa notificação de pedido abre o pedido', async () => {
+    const deps = signedIn(['CUSTOMER']);
+    await openApp(deps);
+    expect(await screen.findByText('tela:cliente')).toBeOnTheScreen();
+    await act(async () => deps.emitOpened({ orderId: 'o-1' }));
+    expect(await screen.findByText('tela:pedido')).toBeOnTheScreen();
+  });
+
+  it('logado com permissão já dada registra o token do aparelho', async () => {
+    const deps = fakeDependencies({ tokens, user: aUser(['CUSTOMER']), pushPermission: 'granted' });
+    await openApp(deps);
+    await screen.findByText('tela:cliente');
+    expect(deps.devices.register).toHaveBeenCalledWith('fcm-1', 'ANDROID');
   });
 });

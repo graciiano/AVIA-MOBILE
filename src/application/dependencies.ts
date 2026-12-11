@@ -1,6 +1,8 @@
 import type {
   AuthRepository,
+  DeviceRepository,
   PreferenceStore,
+  PushMessaging,
   SessionRepository,
   TokenStore,
 } from '@/domain/ports';
@@ -11,4 +13,6 @@ export type Dependencies = {
   session: SessionRepository;
   tokens: TokenStore;
   preferences: PreferenceStore;
+  push: PushMessaging;
+  devices: DeviceRepository;
 };
