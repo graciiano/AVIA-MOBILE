@@ -1,0 +1,76 @@
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  View,
+  type ListRenderItem,
+} from 'react-native';
+import type { ReactElement } from 'react';
+
+import {
+  loadMoreStores,
+  toggleFavorite,
+  type Feed,
+  type FeedKey,
+} from '@/application/storefront/storefrontSlice';
+import { useAppDispatch } from '@/application/store';
+import type { StoreCard } from '@/domain/entities/Store';
+import { useTheme, useThemedStyles } from '@/presentation/theme';
+
+import { makeStyles } from './StoreScreens.styles';
+import { StoreCardView } from './StoreCardView';
+
+/** Lista da vitrine com puxar para atualizar e rolagem infinita. */
+export function StoreList({
+  feedKey,
+  feed,
+  header,
+  empty,
+  onRefresh,
+}: {
+  feedKey: FeedKey;
+  feed: Feed;
+  header?: ReactElement;
+  empty?: ReactElement | null;
+  onRefresh: () => void;
+}) {
+  const dispatch = useAppDispatch();
+  const styles = useThemedStyles(makeStyles);
+  const theme = useTheme();
+  const renderItem: ListRenderItem<StoreCard> = ({ item }) => (
+    <StoreCardView
+      store={item}
+      onToggleFavorite={(store) =>
+        dispatch(toggleFavorite({ storeId: store.id, favorite: !store.favorite }))
+      }
+    />
+  );
+  return (
+    <FlatList
+      data={feed.items}
+      keyExtractor={(item) => item.id}
+      renderItem={renderItem}
+      contentContainerStyle={styles.list}
+      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      ListHeaderComponent={header}
+      ListEmptyComponent={
+        feed.status === 'loading' ? (
+          <ActivityIndicator color={theme.colors.primary} />
+        ) : (
+          (empty ?? undefined)
+        )
+      }
+      ListFooterComponent={
+        feed.status === 'loadingMore' ? (
+          <ActivityIndicator color={theme.colors.primary} />
+        ) : undefined
+      }
+      onEndReachedThreshold={0.5}
+      onEndReached={() => dispatch(loadMoreStores({ feed: feedKey }))}
+      refreshControl={
+        <RefreshControl refreshing={feed.status === 'refreshing'} onRefresh={onRefresh} />
+      }
+      keyboardShouldPersistTaps="handled"
+    />
+  );
+}

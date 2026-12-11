@@ -6,6 +6,7 @@ import type {
   Geocoder,
   DeviceRepository,
   GoogleIdentity,
+  StorefrontRepository,
   LocationTracker,
   PreferenceStore,
   PushMessaging,
@@ -27,4 +28,5 @@ export type Dependencies = {
   cities: CityRepository;
   geocoder: Geocoder;
   position: CurrentPosition;
+  storefront: StorefrontRepository;
 };

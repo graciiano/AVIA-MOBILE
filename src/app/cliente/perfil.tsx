@@ -1,5 +1,5 @@
 import { ModeHomeScreen } from '@/presentation/screens/ModeHomeScreen';
 
-export default function ClienteHome() {
+export default function ClientePerfil() {
   return <ModeHomeScreen mode="cliente" />;
 }

@@ -1,5 +1,6 @@
 import type { Address, AddressDraft, City, GeocodedPlace } from '../entities/Address';
 import type { AppMode } from '../entities/AppMode';
+import type { StoreFilter, StorePage } from '../entities/Store';
 import type { User } from '../entities/User';
 
 /** Par de tokens da API. Só a infra e o armazenamento seguro tocam nisso (RN 15). */
@@ -122,4 +123,11 @@ export interface Geocoder {
 /** Posição atual, com o pedido de permissão "durante o uso". `null` se recusada. */
 export interface CurrentPosition {
   get(): Promise<GeoPosition | null>;
+}
+
+/** Vitrine do cliente (`/api/v1/customer/stores`, RN 5). */
+export interface StorefrontRepository {
+  list(addressId: string, filter: StoreFilter, page: number): Promise<StorePage>;
+  favorite(storeId: string): Promise<void>;
+  unfavorite(storeId: string): Promise<void>;
 }

@@ -127,6 +127,25 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - **Cidade:** vem do lugar geocodificado e precisa estar em `GET /public/cities` (comparação sem acento, com a UF). Fora da lista, ou se a API responder `CITY_NOT_SERVED` / `ADDRESS_OUTSIDE_CITY`, a tela vira "Ainda não chegamos em X" e envia um lead `CITY_REQUEST` (`POST /public/leads`).
 - **Pendente:** editar um endereço existente (hoje é excluir e criar de novo).
 
+### Início e busca (Telas 2/13, RN 3, RN 4.3 e RN 5)
+
+- **Abas do cliente** (`src/app/cliente/`, `ClientTabs`): Início, Busca, Pedidos (placeholder até as Telas 5/13) e Perfil (trocar modo, push e sair).
+- **Início:**
+  - cabeçalho "Entregar em" com o endereço padrão (abre `/enderecos`);
+  - atalho para a busca, categorias em chips e "Perto de você";
+  - sem endereço, convida a adicionar um.
+- **Busca:**
+  - texto com espera de 300 ms (`q` na API, nome ou descrição sem acento);
+  - chips "Aberto agora", "Até 30 min", "Entrega grátis", "Nota 4,5+", "Favoritos" e ordenação (relevância, perto, taxa, tempo, nota);
+  - nada encontrado sugere limpar os filtros.
+- **Vitrine** (`storefrontSlice`):
+  - duas listas independentes (`home` e `search`) para o endereço padrão (RN 3). Trocar o endereço padrão recarrega o início;
+  - puxar para atualizar e rolagem infinita (páginas de 20). Uma resposta antiga da busca é descartada (`requestId`);
+  - a API já põe as fechadas no fim (ordenação por relevância) e esconde as pausadas (RN 4.3). Fechada aparece apagada, com o selo "FECHADO".
+- **Favoritos** (RN 5): o coração muda na hora; se a API falhar, volta e mostra um aviso por 4 s.
+- **Query:** `storeQuery()` no domínio só manda os filtros ativos (`maxFee=0` para "Entrega grátis").
+- **Pendente:** foto de capa e logo das lojas (a API ainda não devolve) e o selo "TURBO" do Figma (sem regra definida).
+
 ## Identidade do app
 
 - `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.

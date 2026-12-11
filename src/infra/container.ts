@@ -13,6 +13,7 @@ import { HttpAuthRepository } from './repositories/HttpAuthRepository';
 import { HttpCityRepository } from './repositories/HttpCityRepository';
 import { HttpDeviceRepository } from './repositories/HttpDeviceRepository';
 import { HttpSessionRepository } from './repositories/HttpSessionRepository';
+import { HttpStorefrontRepository } from './repositories/HttpStorefrontRepository';
 import { createDeviceId, SecurePreferenceStore, SecureTokenStore } from './storage/SecureStorage';
 
 /** Raiz de composição: liga as implementações da infra às portas e cria o store. */
@@ -33,6 +34,7 @@ export function createAppStore() {
     cities: new HttpCityRepository(http),
     geocoder: new MapboxGeocoder(),
     position: new ExpoCurrentPosition(),
+    storefront: new HttpStorefrontRepository(http),
   });
   setLocationSink((position) => http.put('/couriers/me/location', position));
   http.onSessionExpired = () => store.dispatch(sessionExpired());
