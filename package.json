@@ -14,7 +14,8 @@
     "doctor": "expo-doctor",
     "theme": "node scripts/theme/generate.js",
     "api:types": "node scripts/api-types.mjs",
-    "brand": "node scripts/brand/generate-assets.mjs"
+    "brand": "node scripts/brand/generate-assets.mjs",
+    "start:go": "expo start --go"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
@@ -24,6 +25,7 @@
     "expo": "~58.1.2",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
+    "expo-dev-client": "~58.0.22",
     "expo-font": "~58.0.12",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",

@@ -88,3 +88,7 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - Ícone, ícone adaptativo do Android (frente, fundo e monocromático), splash claro e escuro e favicon saem de `Design System/AVIA/assets/Logos/avia-app-icon.svg` com `npm run brand` (`scripts/brand/generate-assets.mjs`). Os traços são lidos do SVG, nunca redesenhados.
 - O ícone de iOS sai em quadrado cheio, porque o sistema aplica a máscara. No Android, o monograma fica dentro da zona segura.
 - `EAS_PROJECT_ID` (público) entra em `extra.eas.projectId` depois do `eas init` com a conta da AVIA.
+
+## Ambientes
+
+`APP_ENV` (`local`, `staging`, `production`) define nome, bundle id, `scheme` e a exigência de API em HTTPS fora do local (`resolveAppVariant` no `app.config.ts`, testado em `tests/config`). Os perfis do `eas.json` fixam o `APP_ENV` e o ambiente de variáveis do EAS (`development`, `preview`, `production`). Comandos no README.
