@@ -11,8 +11,13 @@ import {
   searchPlaces,
 } from '@/application/address/addressSlice';
 import type { ErrorState } from '@/application/errors';
-import { selectSession, useAppDispatch, useAppSelector } from '@/application/store';
-import { ADDRESS_LABELS, type GeocodedPlace } from '@/domain/entities/Address';
+import {
+  selectAddresses,
+  selectSession,
+  useAppDispatch,
+  useAppSelector,
+} from '@/application/store';
+import { ADDRESS_LABELS, type Address, type GeocodedPlace } from '@/domain/entities/Address';
 import { AppMap, AppText, Button, Input, Screen } from '@/presentation/components';
 import { useTheme, useThemedStyles } from '@/presentation/theme';
 
@@ -24,22 +29,45 @@ type NotServed = { city: string; state: string };
  * Novo endereço (Figma "Cliente · Novo endereço"): busca ou localização atual, pino no mapa,
  * número, complemento e apelido. Cidade fora da lista de ativas vira o pedido de cidade (RN 3).
  */
-export function NewAddressScreen() {
+/** Lugar já gravado, sem cidade por nome: salva com o `cityId` até o pino mudar. */
+const savedPlace = (address: Address): GeocodedPlace => ({
+  street: address.street,
+  number: address.number,
+  district: address.district,
+  zipCode: address.zipCode,
+  city: '',
+  state: '',
+  latitude: address.latitude,
+  longitude: address.longitude,
+  description: '',
+});
+
+const isPreset = (label: string | null) =>
+  (ADDRESS_LABELS as readonly string[]).includes(label ?? '');
+
+export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector(selectSession);
+  const existing =
+    useAppSelector(selectAddresses).items.find((item) => item.id === addressId) ?? null;
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodedPlace[]>([]);
-  const [place, setPlace] = useState<GeocodedPlace | null>(null);
-  const [street, setStreet] = useState('');
-  const [number, setNumber] = useState('');
-  const [district, setDistrict] = useState('');
-  const [complement, setComplement] = useState('');
-  const [label, setLabel] = useState<string>(ADDRESS_LABELS[0]);
-  const [customLabel, setCustomLabel] = useState('');
+  const [place, setPlace] = useState<GeocodedPlace | null>(existing ? savedPlace(existing) : null);
+  const [street, setStreet] = useState(existing?.street ?? '');
+  const [number, setNumber] = useState(existing?.number ?? '');
+  const [district, setDistrict] = useState(existing?.district ?? '');
+  const [complement, setComplement] = useState(existing?.complement ?? '');
+  const [reference, setReference] = useState(existing?.reference ?? '');
+  const [label, setLabel] = useState<string>(
+    existing ? (isPreset(existing.label) ? existing.label! : 'Outro') : ADDRESS_LABELS[0],
+  );
+  const [customLabel, setCustomLabel] = useState(
+    existing && !isPreset(existing.label) ? (existing.label ?? '') : '',
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorState | null>(null);
   const [notServed, setNotServed] = useState<NotServed | null>(null);
@@ -96,6 +124,8 @@ export function NewAddressScreen() {
     const finalLabel = label === 'Outro' ? customLabel.trim() || null : label;
     const result = await dispatch(
       saveAddress({
+        id: existing?.id,
+        cityId: existing?.cityId,
         draft: {
           label: finalLabel,
           street: street.trim(),
@@ -103,7 +133,7 @@ export function NewAddressScreen() {
           complement: complement.trim() || null,
           district: district.trim(),
           zipCode: place.zipCode,
-          reference: null,
+          reference: reference.trim() || null,
           latitude: place.latitude,
           longitude: place.longitude,
         },
@@ -219,6 +249,12 @@ export function NewAddressScreen() {
                 placeholder="Apto, bloco, casa dos fundos"
                 value={complement}
                 onChangeText={setComplement}
+              />
+              <Input
+                label="Ponto de referência"
+                placeholder="Portão azul, ao lado da padaria"
+                value={reference}
+                onChangeText={setReference}
               />
               <View style={styles.chips} accessibilityRole="radiogroup">
                 {[...ADDRESS_LABELS, 'Outro'].map((option) => {
