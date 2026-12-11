@@ -45,7 +45,7 @@ O CI (`.github/workflows/ci.yml`) roda os quatro em todo PR para `develop` e `ma
 ## Regras do Expo
 
 - Instalar pacotes com `npx expo install <pacote>`, que escolhe a versão compatível com o SDK.
-- As pastas `android/` e `ios/` são geradas (Continuous Native Generation) e não vão para o Git. Configuração nativa só no `app.json`/`app.config.ts` e em config plugins.
+- As pastas `android/` e `ios/` são geradas (Continuous Native Generation) e não vão para o Git. Configuração nativa só no `app.config.ts` e em config plugins.
 - O Expo Go só tem os módulos nativos dele. Push, localização em segundo plano, Mapbox e Google Sign-In precisam de *development build* (card Infra 3/8).
 
 ## Base do app (Infra 4/8)
@@ -81,3 +81,10 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - Primeiro acesso: o 422 `SIGNUP_DATA_REQUIRED` abre o cadastro (nome, celular com máscara, aceite dos termos) e o **mesmo código** é reenviado com os dados. O telefone é validado no app com a mesma regra da API (`PhoneNumbers`).
 - Versão dos termos em `EXPO_PUBLIC_TERMS_VERSION` (igual ao `TERMS_VERSION` da API); link opcional em `EXPO_PUBLIC_TERMS_URL`.
 - Ao abrir a sessão, as guardas levam ao modo (ou ao seletor). Google entra com o development build (Infra 3/8).
+
+## Identidade do app
+
+- `app.config.ts`: nome **AVIA**, `scheme` `avia`, versão 0.1.0, `ios.bundleIdentifier` e `android.package` `br.com.avia.app`.
+- Ícone, ícone adaptativo do Android (frente, fundo e monocromático), splash claro e escuro e favicon saem de `Design System/AVIA/assets/Logos/avia-app-icon.svg` com `npm run brand` (`scripts/brand/generate-assets.mjs`). Os traços são lidos do SVG, nunca redesenhados.
+- O ícone de iOS sai em quadrado cheio, porque o sistema aplica a máscara. No Android, o monograma fica dentro da zona segura.
+- `EAS_PROJECT_ID` (público) entra em `extra.eas.projectId` depois do `eas init` com a conta da AVIA.

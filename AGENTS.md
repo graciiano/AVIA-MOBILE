@@ -23,7 +23,7 @@ npm run doctor              # expo-doctor
 
 - Camadas e fronteiras: `docs/ARQUITETURA_MOBILE.md`. O lint barra import proibido.
 - Rotas em `src/app/` só reexportam telas de `src/presentation/screens`.
-- Nunca criar ou editar `android/` e `ios/` à mão: usar `app.json`/`app.config.ts` e config plugins.
+- Nunca criar ou editar `android/` e `ios/` à mão: usar `app.config.ts` e config plugins.
 - Tokens de sessão só no `expo-secure-store`; nunca em AsyncStorage nem em log (RN 15).
 - Segredos (tokens do Mapbox, DSN do Sentry, arquivos do Firebase) nas variáveis do EAS, nunca no repositório.
 - Git: branch a partir de `develop`, Conventional Commits, PR para `develop`, merge só com CI verde.
