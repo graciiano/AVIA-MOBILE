@@ -67,3 +67,20 @@ export interface DeviceRepository {
   register(token: string, platform: DevicePlatform): Promise<void>;
   unregister(token: string): Promise<void>;
 }
+
+export type GeoPosition = { latitude: number; longitude: number };
+
+export type LocationPermission = 'granted' | 'foregroundOnly' | 'denied';
+
+/**
+ * Localização do entregador em segundo plano (RN 10). Só roda enquanto ele está online;
+ * cada posição vai para `PUT /couriers/me/location`.
+ */
+export interface LocationTracker {
+  permission(): Promise<LocationPermission>;
+  /** Pede primeiro "durante o uso" e depois "sempre". */
+  requestPermission(): Promise<LocationPermission>;
+  isTracking(): Promise<boolean>;
+  start(): Promise<void>;
+  stop(): Promise<void>;
+}

@@ -10,7 +10,7 @@ src/
   presentation/   telas e componentes visuais
   application/    casos de uso e estado
   domain/         entidades, regras e portas (interfaces). TypeScript puro.
-  infra/          implementações das portas: HTTP, armazenamento seguro, push
+  infra/          implementações das portas: HTTP, armazenamento seguro, push, localização, mapa, Sentry
   shared/         utilitários sem regra de negócio
 ```
 
@@ -89,6 +89,22 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - O token registrado fica no `expo-secure-store`. Quando muda, é registrado de novo; no logout sai da API (`DELETE /me/device-token`) antes de a sessão acabar.
 - Tocar na notificação: `routeForNotification` (domínio) leva `orderId` para `/pedido/{id}` e `type: OFFER` para o início do entregador. A tela do pedido é provisória até os cards Telas 5/13 e 12/13.
 - Canal Android `pedidos` (importância máxima, com som). iOS pendente da conta Apple (chave APNs).
+
+### Nativo: permissões, localização, câmera, mapa e Sentry (Infra 6/8)
+
+- **Permissões (RN 15):** textos em português no `app.config.ts`, pelos plugins de `expo-location`, `expo-camera` e `expo-image-picker`. Antes do pedido do sistema, a tela mostra o `PermissionPrimer` (explicação e "Agora não"; se já foi recusada, leva aos ajustes). Recusar não trava o app, só a função.
+- **Localização do entregador (RN 10):**
+  - `ExpoLocationTracker` (porta `LocationTracker`) usa `startLocationUpdatesAsync` a cada ~10 s ou 30 m, com o serviço em primeiro plano do Android ("Você está online");
+  - a tarefa `avia-courier-location` é definida no escopo global e manda cada posição para `PUT /couriers/me/location`;
+  - `syncLocationTracking(online)` liga e desliga conforme o estado online e só liga com a permissão "sempre". A fila offline fica com o card Telas 9/13.
+- **Câmera e fotos:** só a configuração e as permissões; o uso entra nos cards de cadastro e entrega.
+- **Mapa (Mapbox):**
+  - `AppMap` (presentation) usa `@rnmapbox/maps` com o estilo claro ou escuro do tema e o token público `EXPO_PUBLIC_MAPBOX_TOKEN`;
+  - o SDK nativo só entra no build com o token secreto `RNMAPBOX_MAPS_DOWNLOAD_TOKEN` nas variáveis do EAS (`react-native.config.js` e o plugin são condicionais);
+  - sem o token, no Expo Go e nos testes, o `AppMap` mostra "Mapa indisponível".
+- **Sentry:**
+  - `initMonitoring` (infra) liga o Sentry com `EXPO_PUBLIC_SENTRY_DSN`, `environment` = `APP_ENV`, `sendDefaultPii: false` e `scrub` em todo evento e breadcrumb (e-mail, telefone, tokens, coordenadas e endereço viram `[filtrado]`);
+  - os source maps saem do `metro.config.js` (`getSentryExpoConfig`) e do plugin, com o `SENTRY_AUTH_TOKEN` só nas variáveis do EAS.
 
 ## Identidade do app
 

@@ -85,6 +85,13 @@ export function fakeDependencies(
       }),
       initialOpened: jest.fn(async () => options.initialOpened ?? null),
     },
+    location: {
+      permission: jest.fn(async () => 'denied' as const),
+      requestPermission: jest.fn(async () => 'denied' as const),
+      isTracking: jest.fn(async () => false),
+      start: jest.fn(async () => undefined),
+      stop: jest.fn(async () => undefined),
+    },
     devices: {
       register: jest.fn(async (_token: string, _platform: 'ANDROID' | 'IOS') => undefined),
       unregister: jest.fn(async (_token: string) => undefined),

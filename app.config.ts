@@ -110,6 +110,43 @@ const config: ExpoConfig = {
     ],
     'expo-secure-store',
     ['expo-notifications', { defaultChannel: 'pedidos' }],
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'A AVIA usa sua localização para achar o endereço de entrega e mostrar o mapa.',
+        locationAlwaysAndWhenInUsePermission:
+          'Enquanto você estiver online como entregador, a AVIA usa sua localização, mesmo com o app em segundo plano, para oferecer corridas próximas e mostrar ao cliente onde está o pedido.',
+        isIosBackgroundLocationEnabled: true,
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+      },
+    ],
+    [
+      'expo-camera',
+      {
+        cameraPermission:
+          'A AVIA usa a câmera para fotografar documentos do cadastro e a entrega concluída.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'A AVIA usa suas fotos para enviar documentos e a foto do perfil.',
+        cameraPermission:
+          'A AVIA usa a câmera para fotografar documentos do cadastro e a entrega concluída.',
+        microphonePermission: false,
+      },
+    ],
+    // Só com o token de download (veja react-native.config.js).
+    ...(process.env.RNMAPBOX_MAPS_DOWNLOAD_TOKEN ? ['@rnmapbox/maps'] : []),
+    [
+      '@sentry/react-native/expo',
+      // Públicos. O SENTRY_AUTH_TOKEN (source maps) fica só nas variáveis do EAS.
+      { url: 'https://sentry.io/', organization: 'diogo-x6', project: 'avia-mobile' },
+    ],
   ],
   experiments: {
     typedRoutes: true,

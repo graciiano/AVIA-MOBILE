@@ -1,6 +1,7 @@
 import type {
   AuthRepository,
   DeviceRepository,
+  LocationTracker,
   PreferenceStore,
   PushMessaging,
   SessionRepository,
@@ -15,4 +16,5 @@ export type Dependencies = {
   preferences: PreferenceStore;
   push: PushMessaging;
   devices: DeviceRepository;
+  location: LocationTracker;
 };
