@@ -1,6 +1,7 @@
 import type { CheckoutPreview, CheckoutRequest, PixCharge, PlacedOrder } from '../entities/Order';
 import type { CurrentDelivery, Offer } from '../entities/Delivery';
 import type { Statement } from '../entities/Earnings';
+import type { Membership, StaffOrder } from '../entities/StaffOrder';
 import type { ChatMessage, ChatPeer, ChatThread, OrderDetail } from '../entities/Tracking';
 import type {
   IncidentType,
@@ -269,6 +270,25 @@ export interface DeliveryRepository {
 /** Extrato do entregador (`/couriers/me/statement`, RN 8). Mais recentes primeiro; até 100 por página. */
 export interface EarningsRepository {
   statement(page: number, size: number): Promise<Statement>;
+}
+
+/** Pedidos da loja para o dono e os atendentes (`/store/...`, RN 2.3, RN 6.4). */
+export interface StoreOrderRepository {
+  memberships(): Promise<Membership[]>;
+  /** Pedidos ativos (do aguardando aceite até a entrega). */
+  active(storeId: string): Promise<StaffOrder[]>;
+  accept(storeId: string, orderId: string): Promise<StaffOrder>;
+  /** Motivo obrigatório (RN 6.4). */
+  reject(storeId: string, orderId: string, reason: string): Promise<StaffOrder>;
+  ready(storeId: string, orderId: string): Promise<StaffOrder>;
+  /** Retirada no balcão: o cliente levou. */
+  handOver(storeId: string, orderId: string): Promise<StaffOrder>;
+}
+
+/** Alerta contínuo de pedido novo: som em loop e vibração (RN 13). */
+export interface AlertSound {
+  start(): Promise<void>;
+  stop(): Promise<void>;
 }
 
 /** Fotos tiradas pelo app no cache dele (nunca na galeria, RN 15). */

@@ -86,6 +86,7 @@ export function CourierEarningsScreen() {
               key={option}
               label={PERIOD_LABELS[option]}
               selected={option === period}
+              role="radio"
               onPress={() => setPeriod(option)}
             />
           ))}
