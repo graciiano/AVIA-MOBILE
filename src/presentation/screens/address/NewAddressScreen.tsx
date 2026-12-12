@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
@@ -31,6 +31,7 @@ type NotServed = { city: string; state: string };
  * Novo endereço (Figma "Cliente · Novo endereço"): busca, localização atual ou digitado à mão;
  * pino no mapa, número, complemento e apelido. Cidade fora da lista de ativas vira o pedido de
  * cidade (RN 3). À mão, a cidade é escolhida entre as atendidas e o ponto sai da geocodificação.
+ * Vindo de "Cidades atendidas" (`?cidade=<id>`), já abre digitado com a cidade escolhida.
  */
 /** Lugar já gravado, sem cidade por nome: salva com o `cityId` até o pino mudar. */
 const savedPlace = (address: Address): GeocodedPlace => ({
@@ -56,8 +57,10 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
   const { user } = useAppSelector(selectSession);
   const { items, cities } = useAppSelector(selectAddresses);
   const existing = items.find((item) => item.id === addressId) ?? null;
-  const [manual, setManual] = useState(false);
-  const [cityId, setCityId] = useState<string | null>(null);
+  const { cidade } = useLocalSearchParams<{ cidade?: string }>();
+  const presetCity = !addressId && typeof cidade === 'string' && cidade ? cidade : null;
+  const [manual, setManual] = useState(presetCity !== null);
+  const [cityId, setCityId] = useState<string | null>(presetCity);
   const [zipCode, setZipCode] = useState('');
 
   const [query, setQuery] = useState('');
@@ -77,6 +80,10 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorState | null>(null);
   const [notServed, setNotServed] = useState<NotServed | null>(null);
+
+  useEffect(() => {
+    if (presetCity) void dispatch(loadCities());
+  }, [dispatch, presetCity]);
 
   useEffect(() => {
     if (place || query.trim().length < 3) return;
@@ -207,6 +214,7 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
           setManual(false);
           setQuery('');
         }}
+        onSeeCities={() => router.push('/cidades')}
         onSubmit={(email) =>
           dispatch(requestCity({ name: user?.name || email, email, ...notServed }))
         }
@@ -236,6 +244,11 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
               />
               <Button title="Usar minha localização" variant="secondary" onPress={useMyLocation} />
               <Button title="Digitar o endereço" variant="ghost" onPress={typeManually} />
+              <Button
+                title="Ver cidades atendidas"
+                variant="ghost"
+                onPress={() => router.push('/cidades')}
+              />
               {results.map((result) => (
                 <Pressable
                   key={`${result.latitude},${result.longitude},${result.description}`}
@@ -399,11 +412,13 @@ function CityNotServed({
   city,
   defaultEmail,
   onOtherAddress,
+  onSeeCities,
   onSubmit,
 }: NotServed & {
   defaultEmail: string;
   name: string;
   onOtherAddress: () => void;
+  onSeeCities: () => void;
   onSubmit: (email: string) => Promise<unknown>;
 }) {
   const styles = useThemedStyles(makeStyles);
@@ -455,6 +470,7 @@ function CityNotServed({
             />
           </>
         )}
+        <Button title="Ver cidades atendidas" variant="ghost" onPress={onSeeCities} />
         <Button title="Usar outro endereço" variant="ghost" onPress={onOtherAddress} />
       </View>
     </Screen>

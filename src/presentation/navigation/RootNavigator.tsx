@@ -67,6 +67,10 @@ export function RootNavigator() {
             options={{ headerShown: true, title: 'Novo endereço' }}
           />
           <Stack.Screen
+            name="cidades"
+            options={{ headerShown: true, title: 'Cidades atendidas' }}
+          />
+          <Stack.Screen
             name="enderecos/[id]"
             options={{ headerShown: true, title: 'Editar endereço' }}
           />
