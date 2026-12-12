@@ -81,7 +81,7 @@ export function OrderChatScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.messages}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.messages}>
           {thread.messages.length === 0 ? (
             <AppText variant="bodyMd" color="onSurfaceVariant">
               Mande uma mensagem para {PEER_NAMES[peer]}. Seu telefone não aparece para ninguém.

@@ -166,7 +166,7 @@ export function OrderTrackingScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.section}>
           <AppText accessibilityRole="header" variant="headlineMd">
             {stageTitle(order)}

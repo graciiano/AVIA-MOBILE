@@ -27,10 +27,12 @@ export type Cart = {
   storeId: string;
   storeName: string;
   halfPizzaRule: HalfPizzaRule | null;
+  /** Pedido mínimo da loja (RN 7); sacolas salvas antes dele não têm o campo. */
+  minOrderValue?: number;
   items: CartItem[];
 };
 
-export type CartStore = Pick<Cart, 'storeId' | 'storeName' | 'halfPizzaRule'>;
+export type CartStore = Pick<Cart, 'storeId' | 'storeName' | 'halfPizzaRule' | 'minOrderValue'>;
 
 export const MAX_QUANTITY = 50;
 
@@ -42,7 +44,8 @@ const sameChoice = (a: CartItem, b: Omit<CartItem, 'key'>) =>
 /** Junta com um item igual (mesmo produto, escolhas e observação) ou entra como novo. */
 export function addItem(cart: Cart | null, store: CartStore, item: Omit<CartItem, 'key'>): Cart {
   if (cart && cart.storeId !== store.storeId) throw new Error('Sacola de outra loja');
-  const base: Cart = cart ?? { ...store, items: [] };
+  // Os dados da loja vêm sempre do último toque: o mínimo pode ter mudado.
+  const base: Cart = { ...cart, ...store, items: cart?.items ?? [] };
   const same = base.items.find((existing) => sameChoice(existing, item));
   const items = same
     ? base.items.map((existing) =>
@@ -70,6 +73,12 @@ export function setQuantity(cart: Cart, key: string, quantity: number): Cart | n
 
 export const itemCount = (cart: Cart | null) =>
   cart ? cart.items.reduce((sum, item) => sum + item.quantity, 0) : 0;
+
+/** Quanto falta para o pedido mínimo da loja (zero se já passou ou se a loja não tem mínimo). */
+export function missingForMinimum(cart: Cart | null) {
+  const minimum = cart?.minOrderValue ?? 0;
+  return Math.max(0, Math.round((minimum - subtotal(cart)) * 100) / 100);
+}
 
 /** Subtotal só dos itens disponíveis (taxas, cupom e gorjeta vêm no checkout). */
 export const subtotal = (cart: Cart | null) =>

@@ -89,6 +89,7 @@ export function ServedCitiesScreen() {
   return (
     <Screen>
       <FlatList
+        showsVerticalScrollIndicator={false}
         data={shown}
         keyExtractor={(city) => city.id}
         keyboardShouldPersistTaps="handled"

@@ -86,7 +86,7 @@ export function CourierOnlineScreen() {
   return (
     <Screen>
       {delivery.offer ? <OfferScreen offer={delivery.offer} /> : null}
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {delivery.finished ? <FinishedCard finished={delivery.finished} /> : null}
         {delivery.error && !delivery.current ? <ErrorText text={delivery.error.message} /> : null}
         {presence.droppedOffline ? (

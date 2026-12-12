@@ -13,7 +13,13 @@ import { renderWithProviders } from '../../testing/render';
 import { CheckoutScreen } from './CheckoutScreen';
 import { PixScreen } from './PixScreen';
 
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
+const mockRouter = {
+  back: jest.fn(),
+  push: jest.fn(),
+  replace: jest.fn(),
+  navigate: jest.fn(),
+  dismissAll: jest.fn(),
+};
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
@@ -81,11 +87,13 @@ describe('checkout', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Fazer pedido · R$ 45,00' }));
     await waitFor(() =>
-      expect(mockRouter.replace).toHaveBeenCalledWith({
+      expect(mockRouter.push).toHaveBeenCalledWith({
         pathname: '/pedido/[id]',
         params: { id: 'o1' },
       }),
     );
+    // Pedido feito: a pilha volta ao Início antes de abrir o pedido (gesto de voltar não trava).
+    expect(mockRouter.dismissAll).toHaveBeenCalled();
     expect(fake.orders.place.mock.calls[0]![0]).toMatchObject({
       type: 'DELIVERY',
       addressId: 'a-casa',
@@ -145,11 +153,13 @@ describe('checkout', () => {
     await fireEvent.press(await screen.findByRole('radio', { name: 'Pix no app' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Fazer pedido · R$ 45,00' }));
     await waitFor(() =>
-      expect(mockRouter.replace).toHaveBeenCalledWith({
+      expect(mockRouter.push).toHaveBeenCalledWith({
         pathname: '/pix/[id]',
         params: { id: 'o1' },
       }),
     );
+    // Pedido feito: a pilha volta ao Início antes de abrir o pedido (gesto de voltar não trava).
+    expect(mockRouter.dismissAll).toHaveBeenCalled();
     expect(store.getState().cart.cart).not.toBeNull();
   });
 });

@@ -132,6 +132,7 @@ export function StoreScreen() {
   return (
     <Screen style={styles.flex}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.tabsBar}
@@ -151,6 +152,7 @@ export function StoreScreen() {
         ))}
       </ScrollView>
       <SectionList
+        showsVerticalScrollIndicator={false}
         ref={list}
         sections={sections}
         keyExtractor={(product) => product.id}

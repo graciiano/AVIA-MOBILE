@@ -76,7 +76,7 @@ export function CourierHomeScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {step === 'documents' ? <DocumentsStep /> : null}
         {step === 'review' ? (
           <StatusCard

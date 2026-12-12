@@ -129,7 +129,11 @@ export function IncidentScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.section}>
           <AppText accessibilityRole="header" variant="headlineMd">
             O que aconteceu?

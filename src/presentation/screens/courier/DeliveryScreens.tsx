@@ -142,7 +142,7 @@ function PickUpStep({ delivery }: { delivery: CurrentDelivery }) {
   const atStore = delivery.status === 'AT_STORE';
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
       <View style={styles.section}>
         <AppText variant="labelLg" color="onSurfaceVariant">
           Pedido {delivery.orderCode}
@@ -226,7 +226,7 @@ function DropOffStep({ delivery }: { delivery: CurrentDelivery }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
       <View style={styles.section}>
         <AppText variant="labelLg" color="onSurfaceVariant">
           Pedido {delivery.orderCode}

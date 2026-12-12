@@ -49,6 +49,7 @@ export function OrdersScreen() {
   return (
     <Screen>
       <FlatList
+        showsVerticalScrollIndicator={false}
         data={history.items}
         keyExtractor={(order) => order.id}
         contentContainerStyle={styles.list}

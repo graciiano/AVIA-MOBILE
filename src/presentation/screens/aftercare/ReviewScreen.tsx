@@ -91,7 +91,7 @@ export function ReviewScreen() {
   if (existing) {
     return (
       <Screen>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           <AppText accessibilityRole="header" variant="headlineMd">
             Você já avaliou este pedido
           </AppText>
@@ -156,7 +156,11 @@ export function ReviewScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.section}>
           <AppText accessibilityRole="header" variant="headlineMd">
             Como foi o pedido?

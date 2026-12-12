@@ -42,6 +42,14 @@ export function RootNavigator() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: theme.colors.surface },
+          // Cabeçalho opaco nas cores do tema: sem cor, o iOS 26 deixa o cabeçalho de vidro,
+          // o título sai na cor do sistema (preto no tema escuro) e o conteúdo passa por baixo.
+          headerStyle: { backgroundColor: theme.colors.surface },
+          headerTintColor: theme.colors.onSurface,
+          headerTitleStyle: { color: theme.colors.onSurface },
+          headerShadowVisible: false,
+          // Só a seta: o nome da tela anterior podia sair como a rota ("lojas/[id]/index").
+          headerBackButtonDisplayMode: 'minimal',
         }}
       >
         <Stack.Protected guard={guard.loading}>
@@ -94,7 +102,7 @@ export function RootNavigator() {
           <Stack.Screen name="modo" />
         </Stack.Protected>
         <Stack.Protected guard={guard.cliente}>
-          <Stack.Screen name="lojas/[id]/index" />
+          <Stack.Screen name="lojas/[id]/index" options={{ title: 'Loja' }} />
           <Stack.Screen name="lojas/[id]/produto/[productId]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="sacola" options={{ headerShown: true, title: 'Sacola' }} />
           <Stack.Screen name="checkout" options={{ headerShown: true, title: 'Pagamento' }} />

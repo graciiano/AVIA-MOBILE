@@ -73,6 +73,7 @@ export function StoreSearchScreen() {
         />
       </View>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chips}

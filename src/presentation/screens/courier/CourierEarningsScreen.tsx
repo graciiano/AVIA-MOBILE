@@ -75,6 +75,7 @@ export function CourierEarningsScreen() {
   return (
     <Screen>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={earnings.status === 'refreshing'} onRefresh={refresh} />

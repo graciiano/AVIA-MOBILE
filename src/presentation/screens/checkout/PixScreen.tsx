@@ -140,7 +140,10 @@ export function PixScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={[styles.content, styles.centered]}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.content, styles.centered]}
+      >
         <AppText accessibilityRole="header" variant="headlineLg">
           Pague {formatMoney(order.total)} com Pix
         </AppText>

@@ -33,6 +33,22 @@ describe('lista de endereços', () => {
     expect(store.getState().addresses.items[0]!.id).toBe('a-trab');
   });
 
+  it('o endereço recém-criado já vem marcado na lista', async () => {
+    const deps = fakeDependencies({
+      addresses: [anAddress(), anAddress({ id: 'a-novo', label: 'Trabalho', isDefault: false })],
+    });
+    const { store } = await renderWithProviders(<AddressListScreen />, deps);
+    store.dispatch({
+      type: 'addresses/save/fulfilled',
+      payload: {
+        status: 'saved',
+        updated: false,
+        address: anAddress({ id: 'a-novo', label: 'Trabalho', isDefault: false }),
+      },
+    });
+    expect(await screen.findByRole('radio', { name: /Trabalho/, checked: true })).toBeOnTheScreen();
+  });
+
   it('excluir pede confirmação antes', async () => {
     const alert = jest.spyOn(Alert, 'alert');
     const deps = fakeDependencies({
@@ -132,7 +148,8 @@ describe('novo endereço', () => {
 
   it('digitado à mão sem ponto no mapa avisa e não salva', async () => {
     const deps = fakeDependencies();
-    deps.geocoder.search.mockResolvedValueOnce([]);
+    // Sem resultado com número e bairro nem só com a rua.
+    deps.geocoder.search.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     await renderWithProviders(<NewAddressScreen />, deps);
 
     await fireEvent.press(screen.getByText('Digitar o endereço'));
@@ -165,6 +182,22 @@ describe('novo endereço', () => {
         true,
       ),
     );
+  });
+
+  it('localização que chega depois de escolher digitar à mão é ignorada', async () => {
+    const deps = fakeDependencies();
+    let answer: (value: { latitude: number; longitude: number }) => void = () => undefined;
+    deps.position.get.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await renderWithProviders(<NewAddressScreen />, deps);
+    // Sem await: o GPS ainda não respondeu.
+    void fireEvent.press(screen.getByText('Usar minha localização'));
+    expect(await screen.findByRole('button', { name: /Buscando sua localização/ })).toBeDisabled();
+
+    await fireEvent.press(screen.getByText('Digitar o endereço'));
+    answer({ latitude: -20.14, longitude: -44.88 });
+    // Continua no formulário digitado (cidade e CEP), sem trocar pelo lugar do GPS.
+    expect(await screen.findByLabelText('CEP (opcional)')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Rua')).toHaveDisplayValue('');
   });
 
   it('sem permissão de localização explica e mantém a busca', async () => {

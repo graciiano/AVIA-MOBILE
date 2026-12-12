@@ -103,6 +103,7 @@ export function StoreHomeScreen() {
         </Pressable>
       </Link>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chips}
