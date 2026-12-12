@@ -5,7 +5,7 @@ import {
   View,
   type ListRenderItem,
 } from 'react-native';
-import type { ReactElement } from 'react';
+import { useContext, useEffect, useState, type ReactElement } from 'react';
 
 import {
   loadMoreStores,
@@ -14,6 +14,7 @@ import {
   type FeedKey,
 } from '@/application/storefront/storefrontSlice';
 import { useRouter } from 'expo-router';
+import { NavigationContext } from 'expo-router/react-navigation';
 
 import { useAppDispatch } from '@/application/store';
 import type { StoreCard } from '@/domain/entities/Store';
@@ -41,6 +42,15 @@ export function StoreList({
   const router = useRouter();
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
+  // iOS: se a atualização termina com a tela escondida (a pessoa entrou numa loja), o
+  // indicador nativo fica girando para sempre. Recriar o controle ao voltar à tela resolve.
+  const [focusCount, setFocusCount] = useState(0);
+  // Contexto direto: nos testes a lista é desenhada fora da navegação.
+  const navigation = useContext(NavigationContext);
+  useEffect(
+    () => navigation?.addListener('focus', () => setFocusCount((count) => count + 1)),
+    [navigation],
+  );
   const renderItem: ListRenderItem<StoreCard> = ({ item }) => (
     <StoreCardView
       store={item}
@@ -70,7 +80,12 @@ export function StoreList({
       onEndReachedThreshold={0.5}
       onEndReached={() => dispatch(loadMoreStores({ feed: feedKey }))}
       refreshControl={
-        <RefreshControl refreshing={feed.status === 'refreshing'} onRefresh={onRefresh} />
+        <RefreshControl
+          key={focusCount}
+          refreshing={feed.status === 'refreshing'}
+          onRefresh={onRefresh}
+          tintColor={theme.colors.primary}
+        />
       }
       keyboardShouldPersistTaps="handled"
     />

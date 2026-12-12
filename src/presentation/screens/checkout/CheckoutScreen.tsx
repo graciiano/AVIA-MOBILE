@@ -120,6 +120,11 @@ export function CheckoutScreen() {
     );
   }
 
+  // Sem a loja não há prévia: o erro aparece com como tentar de novo (antes ficava "calculando…").
+  const storeError =
+    !store && catalog.status[cart.storeId] === 'error'
+      ? (catalog.errors[cart.storeId]?.message ?? 'Não deu para carregar a loja.')
+      : null;
   const fresh = checkout.previewStatus === 'ready' && checkout.preview;
   const values = fresh ? checkout.preview! : roughPreview(cart, draft.tip);
   const blockingError =
@@ -422,10 +427,37 @@ export function CheckoutScreen() {
               </AppText>
             )}
           </View>
+          {storeError && (
+            <View style={styles.problem}>
+              <AppText variant="bodyMd" color="error" accessibilityRole="alert">
+                {storeError}
+              </AppText>
+              <Button
+                title="Tentar de novo"
+                variant="secondary"
+                onPress={() => cart && dispatch(loadStoreMenu(cart.storeId))}
+              />
+            </View>
+          )}
           {blockingError && (
-            <AppText variant="bodyMd" color="error" accessibilityRole="alert">
-              {blockingError}
-            </AppText>
+            <View style={styles.problem}>
+              <AppText variant="bodyMd" color="error" accessibilityRole="alert">
+                {blockingError}
+              </AppText>
+              {previewError?.code === 'BELOW_MINIMUM_ORDER' ? (
+                <Button
+                  title="Voltar para a sacola"
+                  variant="secondary"
+                  onPress={() => router.back()}
+                />
+              ) : (
+                <Button
+                  title="Tentar de novo"
+                  variant="secondary"
+                  onPress={() => previewRequest && dispatch(previewCheckout(previewRequest))}
+                />
+              )}
+            </View>
           )}
           {placeError && (
             <AppText variant="bodyMd" color="error" accessibilityRole="alert">

@@ -51,6 +51,7 @@ export const makeStyles = (theme: Theme) =>
       height: StyleSheet.hairlineWidth,
       backgroundColor: theme.colors.outlineVariant,
     },
+    problem: { gap: theme.spacing.sm },
     footer: {
       paddingVertical: theme.spacing.md,
       borderTopWidth: StyleSheet.hairlineWidth,

@@ -180,6 +180,18 @@ describe('sacola', () => {
     expect(await screen.findByRole('header', { name: 'Sua sacola está vazia' })).toBeOnTheScreen();
   });
 
+  it('esvaziar a sacola pede confirmação e tira tudo', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const { store } = await renderWithProviders(<CartScreen />, deps({ savedCart }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Esvaziar sacola' }));
+    expect(store.getState().cart.cart).not.toBeNull();
+    const buttons = alert.mock.calls[0]![2]!;
+    await act(async () => buttons.find((button) => button.text === 'Esvaziar')!.onPress!());
+    expect(store.getState().cart.cart).toBeNull();
+    expect(await screen.findByText('Sua sacola está vazia')).toBeOnTheScreen();
+    alert.mockRestore();
+  });
+
   it('item esgotado bloqueia o checkout até sair da sacola', async () => {
     const menu = aMenu();
     menu.categories[0]!.products[1] = { ...menu.categories[0]!.products[1]!, available: false };

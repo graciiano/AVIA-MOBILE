@@ -175,4 +175,29 @@ describe('HttpClient', () => {
     expect(logged).not.toMatch(/access-|refresh-/);
     spies.forEach((spy) => spy.mockRestore());
   });
+
+  it('chamada sem resposta para no tempo limite com erro de rede, sem ficar presa', async () => {
+    jest.useFakeTimers();
+    const hanging = jest.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) =>
+          init.signal?.addEventListener('abort', () => reject(new Error('aborted'))),
+        ),
+    );
+    const client = new HttpClient({
+      baseUrl: 'http://api.test',
+      tokens: memoryTokens(null),
+      deviceId: async () => 'device-1',
+      fetch: hanging as unknown as typeof fetch,
+      timeoutMs: 1_000,
+    });
+    const call = client.get('/stores', { auth: false }).catch((error: unknown) => error);
+    await jest.advanceTimersByTimeAsync(1_000);
+    const error = await call;
+    jest.useRealTimers();
+    expect(isDomainError(error) && error.code).toBe(CLIENT_ERROR_CODES.network);
+    expect(isDomainError(error) && error.message).toBe(
+      'O servidor demorou para responder. Tente de novo.',
+    );
+  });
 });
