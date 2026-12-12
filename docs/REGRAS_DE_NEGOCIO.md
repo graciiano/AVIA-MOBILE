@@ -137,6 +137,18 @@ Restaurante, lanchonete, pizzaria, açaí/sorveteria, padaria, mercado/mercearia
 - Pode **repetir pedido** anterior (itens indisponíveis são sinalizados).
 - **[SUGESTÃO]** Agendar pedido para mais tarde no mesmo dia (se a loja permitir).
 
+### 5.1 Navegação no app (v1.5)
+
+Regra geral: o cliente **nunca fica preso** numa tela; de qualquer lugar ele chega ao Início com um toque.
+
+- O app **abre sempre no Início**, mesmo que tenha sido fechado na sacola, no pagamento ou em outra tela.
+- A **barra de abas** (Início, Busca, Pedidos, Perfil) fica visível em toda a navegação de compra. Loja e produto abrem **dentro da aba** em que a pessoa estava, e tocar de novo na aba volta ao começo dela.
+- Loja aberta direto (link, notificação, "adicionar mais itens") tem sempre o Início (ou a Busca) por baixo: o voltar nunca leva a lugar nenhum.
+- **Sacola e pagamento** abrem numa folha sobre a tela atual, com **✕ Fechar** sempre visível; fechar devolve a pessoa exatamente onde ela estava.
+- Depois de **fazer o pedido**, a folha fecha e o app vai para a aba **Pedidos** (com o Pix ou o acompanhamento por cima, conforme a forma de pagamento).
+- O topo do Início mostra o **estado (UF) da sessão** ao lado do "Entregar em"; tocar nele abre a escolha de cidade.
+- Carregamentos sempre terminam em conteúdo, esqueleto ou erro com **"Tentar de novo"**: a primeira abertura do Início carrega sozinha, e o indicador do "puxar para atualizar" some quando a atualização termina.
+
 ---
 
 ## 6. Pedido

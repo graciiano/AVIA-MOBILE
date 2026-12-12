@@ -1,13 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Alert, FlatList, View } from 'react-native';
+import { Alert, FlatList, Pressable, View } from 'react-native';
 
 import { changeQuantity, clearCart, refreshCart } from '@/application/cart/cartSlice';
 import { selectCart, useAppDispatch, useAppSelector } from '@/application/store';
 import { missingForMinimum, subtotal } from '@/domain/entities/Cart';
 import { formatMoney } from '@/domain/entities/Store';
 import { AppText, Button, Screen, Stepper } from '@/presentation/components';
+import { useCloseSheet } from '@/presentation/navigation/CartSheetStack';
+import { storeHref } from '@/presentation/navigation/routes';
 import { useTheme, useThemedStyles } from '@/presentation/theme';
 
 import { EmptyState } from '../storefront/EmptyState';
@@ -22,6 +24,7 @@ export function CartScreen() {
   const cart = useAppSelector(selectCart);
   // "Pedir de novo" chega com o aviso do que ficou de fora ou mudou de preço.
   const { notice } = useLocalSearchParams<{ notice?: string }>();
+  const closeSheet = useCloseSheet();
 
   useEffect(() => {
     dispatch(refreshCart());
@@ -34,7 +37,7 @@ export function CartScreen() {
           title="Sua sacola está vazia"
           text="Escolha uma loja e adicione o que quiser pedir."
         >
-          <Button title="Ver lojas" variant="ghost" onPress={() => router.navigate('/cliente')} />
+          <Button title="Ver lojas" variant="ghost" onPress={closeSheet} />
         </EmptyState>
       </Screen>
     );
@@ -47,6 +50,11 @@ export function CartScreen() {
       { text: 'Esvaziar', style: 'destructive', onPress: () => dispatch(clearCart()) },
     ]);
   const missing = missingForMinimum(cart);
+  // Fecha a folha e abre a loja na aba Início (se a pessoa veio dela, é a mesma tela de antes).
+  const addMore = () => {
+    closeSheet();
+    router.navigate(storeHref('inicio', cart.storeId));
+  };
   return (
     <Screen style={styles.flex}>
       <FlatList
@@ -70,11 +78,11 @@ export function CartScreen() {
               </View>
               <View style={styles.grow}>
                 <AppText variant="titleMd">{cart.storeName}</AppText>
-                <Link href={{ pathname: '/lojas/[id]', params: { id: cart.storeId } }}>
+                <Pressable accessibilityRole="link" onPress={addMore} hitSlop={8}>
                   <AppText variant="labelMd" color="onTangerineTint">
                     Adicionar mais itens
                   </AppText>
-                </Link>
+                </Pressable>
               </View>
             </View>
           </View>
@@ -128,7 +136,7 @@ export function CartScreen() {
           style={styles.grow}
           title={`Continuar · ${formatMoney(subtotal(cart))}`}
           disabled={hasUnavailable || missing > 0}
-          onPress={() => router.push('/checkout')}
+          onPress={() => router.push('/sacola/pagamento')}
         />
       </View>
     </Screen>

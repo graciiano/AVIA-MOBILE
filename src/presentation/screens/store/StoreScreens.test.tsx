@@ -42,7 +42,7 @@ describe('loja', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Pizza Margherita M, R$ 52,90' }));
     expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname: '/lojas/[id]/produto/[productId]',
+      pathname: '/cliente/(inicio)/lojas/[id]/produto/[productId]',
       params: { id: 's-praca', productId: 'p-marg' },
     });
   });

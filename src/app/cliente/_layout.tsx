@@ -1,1 +1,1 @@
-export { ClientTabs as default } from '@/presentation/navigation/ClientTabs';
+export { ClientTabs as default, unstable_settings } from '@/presentation/navigation/ClientTabs';

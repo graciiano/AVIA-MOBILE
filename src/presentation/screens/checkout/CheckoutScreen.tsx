@@ -35,6 +35,7 @@ import {
 import { formatMoney } from '@/domain/entities/Store';
 import { maskBrazilianPhone, normalizeBrazilianPhone } from '@/domain/value-objects/Phone';
 import { AppText, Button, Checkbox, Chip, Input, Screen } from '@/presentation/components';
+import { useCloseSheet } from '@/presentation/navigation/CartSheetStack';
 import { useThemedStyles } from '@/presentation/theme';
 
 import { EmptyState } from '../storefront/EmptyState';
@@ -46,6 +47,7 @@ const PREVIEW_DELAY_MS = 400;
 export function CheckoutScreen() {
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const closeSheet = useCloseSheet();
   const styles = useThemedStyles(makeStyles);
   const cart = useAppSelector(selectCart);
   const catalog = useAppSelector(selectCatalog);
@@ -114,7 +116,7 @@ export function CheckoutScreen() {
     return (
       <Screen>
         <EmptyState title="Sua sacola está vazia" text="Adicione itens antes de fechar o pedido.">
-          <Button title="Ver lojas" variant="ghost" onPress={() => router.navigate('/cliente')} />
+          <Button title="Ver lojas" variant="ghost" onPress={closeSheet} />
         </EmptyState>
       </Screen>
     );
@@ -192,9 +194,9 @@ export function CheckoutScreen() {
       return;
     }
     const order = result.payload;
-    // Pedido feito: a loja, a sacola (já vazia) e o pagamento saem da pilha; voltar do pedido
-    // leva ao Início, e não a telas que não fazem mais sentido.
-    router.dismissAll();
+    // Pedido feito: a folha da sacola fecha, a aba Pedidos fica ativa e o pedido (ou o Pix) abre
+    // por cima dela. Voltar leva aos Pedidos, e não a telas que não fazem mais sentido.
+    router.dismissTo('/cliente/pedidos');
     router.push(
       awaitsPix(order)
         ? { pathname: '/pix/[id]', params: { id: order.id } }

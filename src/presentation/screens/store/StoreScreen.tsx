@@ -1,6 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
+import { NavigationContext } from 'expo-router/react-navigation';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { ActivityIndicator, Pressable, ScrollView, SectionList, View } from 'react-native';
 
 import { hydrateCart } from '@/application/cart/cartSlice';
@@ -10,6 +19,7 @@ import { selectCatalog, useAppDispatch, useAppSelector } from '@/application/sto
 import type { MenuProduct } from '@/domain/entities/Menu';
 import { formatMoney, storeDetailLine } from '@/domain/entities/Store';
 import { AppText, Button, Chip, Screen } from '@/presentation/components';
+import { productHref, shopTabOf } from '@/presentation/navigation/routes';
 import { useTheme, useThemedStyles } from '@/presentation/theme';
 
 import { CartBar } from './CartBar';
@@ -19,6 +29,7 @@ import { makeStyles } from './StoreScreens.styles';
 export function StoreScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const tab = shopTabOf(useSegments());
   const dispatch = useAppDispatch();
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
@@ -43,6 +54,41 @@ export function StoreScreen() {
     [data],
   );
 
+  const isFavorite = favorite ?? data?.store.favorite ?? false;
+  const flipFavorite = useCallback(async () => {
+    setFavorite(!isFavorite);
+    const result = await dispatch(toggleFavorite({ storeId: id, favorite: !isFavorite }));
+    if (toggleFavorite.rejected.match(result)) setFavorite(isFavorite);
+  }, [dispatch, id, isFavorite]);
+
+  // Cabeçalho nativo da pilha da aba: seta de voltar do sistema, nome da loja e favorito. As
+  // seções ficam logo abaixo dele, fixas, e nunca passam por baixo da barra de status.
+  // Contexto direto: nos testes a tela é desenhada fora da navegação.
+  const navigation = useContext(NavigationContext);
+  const storeName = data?.store.name;
+  useLayoutEffect(() => {
+    navigation?.setOptions({
+      title: storeName ?? '',
+      headerRight: storeName
+        ? () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={isFavorite ? 'Tirar dos favoritos' : 'Favoritar'}
+              accessibilityState={{ selected: isFavorite }}
+              hitSlop={8}
+              onPress={flipFavorite}
+            >
+              <Ionicons
+                name={isFavorite ? 'heart' : 'heart-outline'}
+                size={24}
+                color={isFavorite ? theme.colors.primary : theme.colors.onSurface}
+              />
+            </Pressable>
+          )
+        : undefined,
+    });
+  }, [navigation, storeName, isFavorite, flipFavorite, theme]);
+
   if (!data) {
     return (
       <Screen centered>
@@ -63,46 +109,13 @@ export function StoreScreen() {
   }
 
   const { store } = data;
-  const isFavorite = favorite ?? store.favorite;
-  const openProduct = (product: MenuProduct) =>
-    router.push({
-      pathname: '/lojas/[id]/produto/[productId]',
-      params: { id, productId: product.id },
-    });
-
-  async function flipFavorite() {
-    setFavorite(!isFavorite);
-    const result = await dispatch(toggleFavorite({ storeId: id, favorite: !isFavorite }));
-    if (toggleFavorite.rejected.match(result)) setFavorite(isFavorite);
-  }
+  // O produto abre na mesma aba (Início ou Busca) em que a loja está.
+  const openProduct = (product: MenuProduct) => router.push(productHref(tab, id, product.id));
 
   const header = (
     <View>
       <View style={styles.cover}>
         <Ionicons name="storefront-outline" size={40} color={theme.colors.onSurfaceVariant} />
-        <View style={styles.coverActions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Voltar"
-            onPress={() => router.back()}
-            style={styles.roundButton}
-          >
-            <Ionicons name="arrow-back" size={22} color={theme.colors.onSurface} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={isFavorite ? 'Tirar dos favoritos' : 'Favoritar'}
-            accessibilityState={{ selected: isFavorite }}
-            onPress={flipFavorite}
-            style={styles.roundButton}
-          >
-            <Ionicons
-              name={isFavorite ? 'heart' : 'heart-outline'}
-              size={22}
-              color={isFavorite ? theme.colors.primary : theme.colors.onSurface}
-            />
-          </Pressable>
-        </View>
       </View>
       <View style={styles.info}>
         <AppText accessibilityRole="header" variant="headlineLg">

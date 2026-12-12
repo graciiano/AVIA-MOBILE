@@ -12,7 +12,14 @@ const icon = (name: IconName) =>
     return <Ionicons name={name} color={color as string} size={size} />;
   };
 
-/** Abas do modo cliente (Figma C1): Início, Busca, Pedidos e Perfil. */
+/** O modo cliente sempre começa na aba Início. */
+export const unstable_settings = { initialRouteName: '(inicio)' };
+
+/**
+ * Abas do modo cliente (Figma C1/L1): Início, Busca, Pedidos e Perfil. Início e Busca têm pilha
+ * própria (loja e produto abrem dentro delas): a barra não some durante a compra e tocar na aba
+ * ativa volta ao começo dela.
+ */
 export function ClientTabs() {
   const theme = useTheme();
   return (
@@ -24,8 +31,11 @@ export function ClientTabs() {
         tabBarStyle: { backgroundColor: theme.colors.surfaceContainerLow },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: icon('home-outline') }} />
-      <Tabs.Screen name="busca" options={{ title: 'Busca', tabBarIcon: icon('search') }} />
+      <Tabs.Screen
+        name="(inicio)"
+        options={{ title: 'Início', tabBarIcon: icon('home-outline') }}
+      />
+      <Tabs.Screen name="(pesquisa)" options={{ title: 'Busca', tabBarIcon: icon('search') }} />
       <Tabs.Screen
         name="pedidos"
         options={{ title: 'Pedidos', tabBarIcon: icon('receipt-outline') }}

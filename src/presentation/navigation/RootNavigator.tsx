@@ -1,4 +1,4 @@
-import { Stack, useRouter, type Href } from 'expo-router';
+import { Stack, usePathname, useRouter, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
@@ -11,6 +11,27 @@ import { selectSession, useAppDispatch, useAppSelector } from '@/application/sto
 import { routeForNotification } from '@/domain/notifications/notificationRoute';
 import { OfflineBanner } from '@/presentation/components';
 import { useTheme } from '@/presentation/theme';
+
+import { headerOptions } from './headerOptions';
+
+/**
+ * Ao abrir o app o cliente começa no Início, nunca numa tela de compra que tenha ficado aberta
+ * (a sacola chegou a abrir sozinha). Só age na saída do carregamento.
+ */
+function useStartAtHome(loading: boolean, cliente: boolean) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const starting = useRef(true);
+  useEffect(() => {
+    if (loading) {
+      starting.current = true;
+      return;
+    }
+    if (!starting.current) return;
+    starting.current = false;
+    if (cliente && pathname !== '/cliente') router.dismissTo('/cliente');
+  }, [loading, cliente, pathname, router]);
+}
 
 /**
  * Navegação por perfil. Cada grupo só existe enquanto a guarda dele vale; quando a sessão muda
@@ -34,24 +55,12 @@ export function RootNavigator() {
   }, [guard.loading]);
 
   usePush(session.status === 'authenticated', session.mode);
+  useStartAtHome(guard.loading, guard.cliente);
 
   return (
     <>
       <OfflineBanner />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.colors.surface },
-          // Cabeçalho opaco nas cores do tema: sem cor, o iOS 26 deixa o cabeçalho de vidro,
-          // o título sai na cor do sistema (preto no tema escuro) e o conteúdo passa por baixo.
-          headerStyle: { backgroundColor: theme.colors.surface },
-          headerTintColor: theme.colors.onSurface,
-          headerTitleStyle: { color: theme.colors.onSurface },
-          headerShadowVisible: false,
-          // Só a seta: o nome da tela anterior podia sair como a rota ("lojas/[id]/index").
-          headerBackButtonDisplayMode: 'minimal',
-        }}
-      >
+      <Stack screenOptions={{ ...headerOptions(theme), headerShown: false }}>
         <Stack.Protected guard={guard.loading}>
           <Stack.Screen name="index" />
         </Stack.Protected>
@@ -102,10 +111,8 @@ export function RootNavigator() {
           <Stack.Screen name="modo" />
         </Stack.Protected>
         <Stack.Protected guard={guard.cliente}>
-          <Stack.Screen name="lojas/[id]/index" options={{ title: 'Loja' }} />
-          <Stack.Screen name="lojas/[id]/produto/[productId]" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="sacola" options={{ headerShown: true, title: 'Sacola' }} />
-          <Stack.Screen name="checkout" options={{ headerShown: true, title: 'Pagamento' }} />
+          {/* Folha da sacola (Sacola e Pagamento): sobe sobre a tela atual e fecha com ✕. */}
+          <Stack.Screen name="sacola" options={{ presentation: 'modal' }} />
           <Stack.Screen name="pix/[id]" options={{ headerShown: true, title: 'Pagar com Pix' }} />
           <Stack.Screen name="conversa/[id]" options={{ headerShown: true, title: 'Conversa' }} />
           <Stack.Screen name="avaliar/[id]" options={{ headerShown: true, title: 'Avaliar' }} />

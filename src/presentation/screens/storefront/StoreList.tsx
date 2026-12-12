@@ -5,7 +5,7 @@ import {
   View,
   type ListRenderItem,
 } from 'react-native';
-import { useContext, useEffect, useState, type ReactElement } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 
 import {
   loadMoreStores,
@@ -19,10 +19,14 @@ import { NavigationContext } from 'expo-router/react-navigation';
 import { useAppDispatch } from '@/application/store';
 import type { StoreCard } from '@/domain/entities/Store';
 import { ListSkeleton } from '@/presentation/components';
+import { storeHref } from '@/presentation/navigation/routes';
 import { useTheme, useThemedStyles } from '@/presentation/theme';
 
 import { makeStyles } from './StoreScreens.styles';
 import { StoreCardView } from './StoreCardView';
+
+/** Cada lista abre a loja na pilha da própria aba: a barra de abas continua à vista. */
+const STORE_TAB = { home: 'inicio', search: 'pesquisa' } as const;
 
 /** Lista da vitrine com puxar para atualizar e rolagem infinita. */
 export function StoreList({
@@ -36,14 +40,32 @@ export function StoreList({
   feed: Feed;
   header?: ReactElement;
   empty?: ReactElement | null;
-  onRefresh: () => void;
+  onRefresh: () => Promise<unknown> | void;
 }) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
+  // O indicador do "puxar para atualizar" segue o pedido de quem puxou, e não o estado da lista:
+  // se outro carregamento tomava a vez, o estado nunca voltava e o indicador girava para sempre.
+  const [pulling, setPulling] = useState(false);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
+  async function refresh() {
+    setPulling(true);
+    try {
+      await onRefresh();
+    } finally {
+      if (mounted.current) setPulling(false);
+    }
+  }
   // iOS: se a atualização termina com a tela escondida (a pessoa entrou numa loja), o
-  // indicador nativo fica girando para sempre. Recriar o controle ao voltar à tela resolve.
+  // indicador nativo fica girando. Recriar o controle ao voltar à tela resolve.
   const [focusCount, setFocusCount] = useState(0);
   // Contexto direto: nos testes a lista é desenhada fora da navegação.
   const navigation = useContext(NavigationContext);
@@ -54,14 +76,17 @@ export function StoreList({
   const renderItem: ListRenderItem<StoreCard> = ({ item }) => (
     <StoreCardView
       store={item}
-      onOpen={(store) => router.push({ pathname: '/lojas/[id]', params: { id: store.id } })}
+      onOpen={(store) => router.push(storeHref(STORE_TAB[feedKey], store.id))}
       onToggleFavorite={(store) =>
         dispatch(toggleFavorite({ storeId: store.id, favorite: !store.favorite }))
       }
     />
   );
+  // Antes do primeiro pedido (endereço ainda chegando) a lista mostra o esqueleto, não um vazio.
+  const waiting = feed.status === 'loading' || feed.status === 'idle';
   return (
     <FlatList
+      testID={`lista-${feedKey}`}
       showsVerticalScrollIndicator={false}
       data={feed.items}
       keyExtractor={(item) => item.id}
@@ -70,7 +95,7 @@ export function StoreList({
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       ListHeaderComponent={header}
       ListEmptyComponent={
-        feed.status === 'loading' ? <ListSkeleton label="Carregando lojas" /> : (empty ?? undefined)
+        waiting ? <ListSkeleton label="Carregando lojas" /> : (empty ?? undefined)
       }
       ListFooterComponent={
         feed.status === 'loadingMore' ? (
@@ -82,8 +107,8 @@ export function StoreList({
       refreshControl={
         <RefreshControl
           key={focusCount}
-          refreshing={feed.status === 'refreshing'}
-          onRefresh={onRefresh}
+          refreshing={pulling}
+          onRefresh={refresh}
           tintColor={theme.colors.primary}
         />
       }

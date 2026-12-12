@@ -131,7 +131,7 @@ export function PixScreen() {
           <Button
             title="Trocar a forma de pagamento"
             variant="ghost"
-            onPress={() => router.replace('/checkout')}
+            onPress={() => router.replace('/sacola/pagamento')}
           />
         </View>
       </Screen>
@@ -158,7 +158,7 @@ export function PixScreen() {
             <Button
               title="Trocar a forma de pagamento"
               variant="ghost"
-              onPress={() => router.replace('/checkout')}
+              onPress={() => router.replace('/sacola/pagamento')}
             />
           </>
         ) : !pix ? (
