@@ -132,6 +132,7 @@ Rotas em `src/app`: `index` (carregando), `entrar` (boas-vindas e `entrar/email`
 - **Cidade:** vem do lugar geocodificado e precisa estar em `GET /public/cities` (comparação sem acento, com a UF). Fora da lista, ou se a API responder `CITY_NOT_SERVED` / `ADDRESS_OUTSIDE_CITY`, a tela vira "Ainda não chegamos em X" e envia um lead `CITY_REQUEST` (`POST /public/leads`).
 - **Editar** (`/enderecos/[id]`): o mesmo formulário, preenchido. Sem mexer no pino, salva com a cidade já gravada (`cityId`); mexendo, a cidade vem do lugar novo e passa de novo pela RN 3. Excluir pede confirmação.
 - **Ponto de referência** opcional, para o entregador achar a porta.
+- **Cidades atendidas** (`/cidades`, RN 3 v0.4, Figma "B4 · Cidades atendidas"): chips das UFs que têm cidade ativa ("PB · 1"), busca por nome sem acento e lista da UF escolhida. Com uma UF só, ela já vem escolhida. Tocar numa cidade abre `/enderecos/novo?cidade=<id>`, que entra direto no modo digitado com a cidade marcada. A lista vem de `loadCities` (`GET /public/cities`, uma vez por sessão) e o filtro é local (`domain/entities/ServedCities.ts`); a API também aceita `?state=UF`. Atalhos: "Ver cidades atendidas" no novo endereço e na tela de cidade não atendida.
 
 ### Início e busca (Telas 2/13, RN 3, RN 4.3 e RN 5)
 

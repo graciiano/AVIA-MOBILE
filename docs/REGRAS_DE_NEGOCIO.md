@@ -1,6 +1,6 @@
 # AVIA — Regras de Negócio
 
-> Documento vivo. Versão 0.3 — dezembro/2026 (conta verificada por e-mail; telefone só como contato).
+> Documento vivo. Versão 0.4 — dezembro/2026 (0.3: conta verificada por e-mail, telefone só como contato; 0.4: consulta de cidades atendidas por UF).
 > Regras marcadas com **[SUGESTÃO]** foram adicionadas além do escopo inicial e devem ser validadas.
 > Valores marcados com **[A DEFINIR]** são placeholders.
 
@@ -85,6 +85,7 @@ Subperfis com permissões distintas:
 - A plataforma opera por **cidade**. Cada estabelecimento, entregador parceiro e pedido pertence a uma cidade.
 - Uma cidade pode estar: `EM_IMPLANTACAO` (só cadastro de lojas), `ATIVA` (aberta a clientes) ou `SUSPENSA`.
 - O cliente só vê lojas da cidade do endereço selecionado.
+- **Cidades atendidas por UF** (v0.4): no app, qualquer pessoa pode consultar onde a AVIA já opera. Escolhe a UF e vê as cidades `ATIVA` dela, em ordem alfabética, com busca por nome. Só aparecem as UFs com pelo menos uma cidade ativa; cidades `EM_IMPLANTACAO` e `SUSPENSA` não aparecem. Tocar numa cidade abre o cadastro de endereço digitado com ela já escolhida. Há atalho no cadastro de endereço e na tela de cidade não atendida.
 - **[SUGESTÃO]** Na landing page, usuários de cidades não atendidas podem deixar e-mail/telefone ("Quero o AVIA na minha cidade") — vira dado para decidir expansão.
 
 ---

@@ -33,7 +33,8 @@ export type GeocodedPlace = {
   description: string;
 };
 
-const fold = (value: string) =>
+/** Texto sem acento, sem espaços nas pontas e em minúsculas, para comparar nomes. */
+export const fold = (value: string) =>
   value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

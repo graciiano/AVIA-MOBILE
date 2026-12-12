@@ -8,11 +8,16 @@ import { AddressListScreen } from './AddressListScreen';
 import { EditAddressScreen } from './EditAddressScreen';
 import { NewAddressScreen } from './NewAddressScreen';
 
+const params: { id?: string; cidade?: string } = { id: 'a-casa' };
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useRouter: () => ({ back: jest.fn(), canGoBack: () => false, push: jest.fn() }),
-  useLocalSearchParams: () => ({ id: 'a-casa' }),
+  useLocalSearchParams: () => params,
 }));
+
+afterEach(() => {
+  delete params.cidade;
+});
 
 describe('lista de endereços', () => {
   it('marca o padrão e troca pelo escolhido', async () => {
@@ -139,6 +144,27 @@ describe('novo endereço', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Não achamos esse endereço/);
     expect(deps.addresses.create).not.toHaveBeenCalled();
+  });
+
+  it('vindo de Cidades atendidas, abre digitado com a cidade já escolhida', async () => {
+    params.cidade = 'c1';
+    const deps = fakeDependencies();
+    deps.geocoder.search.mockResolvedValueOnce([aPlace({ latitude: -20.15, longitude: -44.89 })]);
+    await renderWithProviders(<NewAddressScreen />, deps);
+
+    expect(
+      await screen.findByRole('radio', { name: /Divinópolis - MG/, checked: true }),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Rua'), 'Rua Goiás');
+    await fireEvent.changeText(screen.getByLabelText('Número'), '45');
+    await fireEvent.changeText(screen.getByLabelText('Bairro'), 'Centro');
+    await fireEvent.press(screen.getByText('Salvar endereço'));
+    await waitFor(() =>
+      expect(deps.addresses.create).toHaveBeenCalledWith(
+        expect.objectContaining({ cityId: 'c1' }),
+        true,
+      ),
+    );
   });
 
   it('sem permissão de localização explica e mantém a busca', async () => {
