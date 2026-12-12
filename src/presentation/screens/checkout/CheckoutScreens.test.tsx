@@ -7,6 +7,7 @@ import { restoreSession } from '@/application/session/sessionSlice';
 import type { AppStore } from '@/application/store';
 import { aUser, anAddress, fakeDependencies } from '@/application/testing/fakes';
 import type { Cart } from '@/domain/entities/Cart';
+import { DomainError } from '@/domain/errors/DomainError';
 import { checkoutRequest, emptyDraft } from '@/domain/entities/Order';
 
 import { renderWithProviders } from '../../testing/render';
@@ -146,6 +147,21 @@ describe('checkout', () => {
 
     await fireEvent.changeText(screen.getByLabelText('Troco para quanto? (opcional)'), '100');
     expect(screen.getByRole('button', { name: 'Fazer pedido · R$ 45,00' })).toBeEnabled();
+  });
+
+  it('prévia que falha mostra o erro e tenta de novo, em vez de calcular para sempre', async () => {
+    const fake = deps();
+    fake.orders.preview.mockRejectedValueOnce(
+      new DomainError('NETWORK_ERROR', 'O servidor demorou para responder. Tente de novo.'),
+    );
+    await renderWithProviders(<CheckoutScreen />, fake, signedIn);
+    expect(
+      await screen.findByText('O servidor demorou para responder. Tente de novo.'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Dinheiro' }));
+    expect(await screen.findByText('Fazer pedido · R$ 45,00')).toBeOnTheScreen();
   });
 
   it('Pix leva para a tela do Pix sem esvaziar a sacola', async () => {

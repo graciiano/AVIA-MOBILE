@@ -1,3 +1,4 @@
+import { CLIENT_ERROR_CODES, DomainError } from '@/domain/errors/DomainError';
 import type { TokenStore } from '@/domain/ports';
 
 import { ApiError, toDomainError } from './ApiError';
@@ -21,7 +22,12 @@ export type HttpClientOptions = {
   fetch?: typeof fetch;
   /** Chamado quando o refresh é recusado: a sessão acabou. */
   onSessionExpired?: () => void;
+  /** Tempo máximo de uma chamada (padrão 30 s; fotos, 90 s). */
+  timeoutMs?: number;
 };
+
+const DEFAULT_TIMEOUT_MS = 30_000;
+const UPLOAD_TIMEOUT_MS = 90_000;
 
 /**
  * Cliente da API com Bearer e refresh automático.
@@ -106,23 +112,43 @@ export class HttpClient {
     return (await readJson(response)) as T;
   }
 
-  private call(
+  /**
+   * Sem tempo limite, uma chamada sem resposta (rede ruim, servidor acordando) deixava a tela
+   * carregando para sempre, sem erro nem como tentar de novo.
+   */
+  private async call(
     method: Method,
     path: string,
     body: unknown,
     accessToken: string | null,
     extra?: Record<string, string>,
-  ) {
+  ): Promise<Response> {
     const headers: Record<string, string> = { ...extra, Accept: 'application/json' };
     // FormData (fotos): o fetch monta o multipart e o boundary sozinho.
     const form = typeof FormData !== 'undefined' && body instanceof FormData;
     if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-    return this.fetchFn(`${this.options.baseUrl}/api/v1${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
-    });
+    const controller = new AbortController();
+    const limit = form ? UPLOAD_TIMEOUT_MS : (this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), limit);
+    try {
+      return await this.fetchFn(`${this.options.baseUrl}/api/v1${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new DomainError(
+          CLIENT_ERROR_CODES.network,
+          'O servidor demorou para responder. Tente de novo.',
+        );
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /** Troca o refresh token. Uma troca por vez; quem chega durante a troca espera a mesma. */

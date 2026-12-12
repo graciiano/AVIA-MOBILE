@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { FlatList, View } from 'react-native';
+import { Alert, FlatList, View } from 'react-native';
 
-import { changeQuantity, refreshCart } from '@/application/cart/cartSlice';
+import { changeQuantity, clearCart, refreshCart } from '@/application/cart/cartSlice';
 import { selectCart, useAppDispatch, useAppSelector } from '@/application/store';
 import { missingForMinimum, subtotal } from '@/domain/entities/Cart';
 import { formatMoney } from '@/domain/entities/Store';
@@ -41,6 +41,11 @@ export function CartScreen() {
   }
 
   const hasUnavailable = cart.items.some((item) => item.unavailable);
+  const confirmClear = () =>
+    Alert.alert('Esvaziar a sacola?', `Os itens de ${cart.storeName} saem da sacola.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Esvaziar', style: 'destructive', onPress: () => dispatch(clearCart()) },
+    ]);
   const missing = missingForMinimum(cart);
   return (
     <Screen style={styles.flex}>
@@ -114,6 +119,7 @@ export function CartScreen() {
                 Entrega, cupom e gorjeta entram no próximo passo.
               </AppText>
             )}
+            <Button title="Esvaziar sacola" variant="ghost" onPress={confirmClear} />
           </View>
         }
       />

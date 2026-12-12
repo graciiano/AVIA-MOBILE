@@ -1,4 +1,5 @@
-import { HeaderShownContext, NavigationContext } from 'expo-router/react-navigation';
+import { HeaderShownContext } from 'expo-router/react-navigation';
+import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { useContext, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
@@ -22,9 +23,8 @@ export function Screen({
 }) {
   const styles = useThemedStyles(makeStyles);
   const headerShown = useContext(HeaderShownContext);
-  // Contexto (não useNavigation): a tela também é desenhada fora da navegação nos testes.
-  const navigation = useContext(NavigationContext);
-  const inTabs = navigation?.getState()?.type === 'tab';
+  // Dentro das abas existe a altura da barra; fora, o contexto é undefined (também nos testes).
+  const inTabs = useContext(BottomTabBarHeightContext) !== undefined;
   const edges: Edge[] = ['left', 'right'];
   if (!headerShown) edges.push('top');
   if (!inTabs) edges.push('bottom');
