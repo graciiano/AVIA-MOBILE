@@ -19,7 +19,7 @@ const mockRouter = {
   push: jest.fn(),
   replace: jest.fn(),
   navigate: jest.fn(),
-  dismissAll: jest.fn(),
+  dismissTo: jest.fn(),
 };
 let mockParams: Record<string, string> = {};
 
@@ -94,7 +94,7 @@ describe('checkout', () => {
       }),
     );
     // Pedido feito: a pilha volta ao Início antes de abrir o pedido (gesto de voltar não trava).
-    expect(mockRouter.dismissAll).toHaveBeenCalled();
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/cliente/pedidos');
     expect(fake.orders.place.mock.calls[0]![0]).toMatchObject({
       type: 'DELIVERY',
       addressId: 'a-casa',
@@ -175,7 +175,7 @@ describe('checkout', () => {
       }),
     );
     // Pedido feito: a pilha volta ao Início antes de abrir o pedido (gesto de voltar não trava).
-    expect(mockRouter.dismissAll).toHaveBeenCalled();
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/cliente/pedidos');
     expect(store.getState().cart.cart).not.toBeNull();
   });
 });

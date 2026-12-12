@@ -1,9 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { NavigationContext } from 'expo-router/react-navigation';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { loadAddresses, selectDefaultAddress } from '@/application/address/addressSlice';
+import {
+  loadAddresses,
+  loadCities,
+  selectDefaultAddress,
+} from '@/application/address/addressSlice';
 import { hydrateCart } from '@/application/cart/cartSlice';
 import { loadStores } from '@/application/storefront/storefrontSlice';
 import {
@@ -38,7 +43,7 @@ export function StoreHomeScreen() {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const address = useAppSelector(selectDefaultAddress);
-  const { status: addressStatus } = useAppSelector(selectAddresses);
+  const { status: addressStatus, cities } = useAppSelector(selectAddresses);
   const feed = useAppSelector(selectStorefront).home;
   const [category, setCategory] = useState<StoreCategory | null>(null);
   // A internet voltou: recarrega (Figma F5).
@@ -46,6 +51,7 @@ export function StoreHomeScreen() {
 
   useEffect(() => {
     dispatch(loadAddresses());
+    dispatch(loadCities());
     dispatch(hydrateCart());
   }, [dispatch]);
 
@@ -53,6 +59,26 @@ export function StoreHomeScreen() {
   useEffect(() => {
     if (addressId) dispatch(loadStores({ feed: 'home', filter: { category } }));
   }, [dispatch, addressId, category, reconnects]);
+
+  // Voltou para o Início com a vitrine em erro e vazia: tenta de novo sem esperar um gesto.
+  const navigation = useContext(NavigationContext);
+  const feedRef = useRef(feed);
+  useEffect(() => {
+    feedRef.current = feed;
+  }, [feed]);
+  useEffect(
+    () =>
+      navigation?.addListener('focus', () => {
+        const current = feedRef.current;
+        if (current.status === 'error' && current.items.length === 0) {
+          dispatch(loadStores({ feed: 'home', filter: current.filter }));
+        }
+      }),
+    [navigation, dispatch],
+  );
+
+  // Estado da sessão (UF da cidade do endereço de entrega), ao lado do "Entregar em".
+  const uf = cities?.find((city) => city.id === address?.cityId)?.state ?? null;
 
   if (addressStatus === 'ready' && !address) {
     return (
@@ -69,28 +95,61 @@ export function StoreHomeScreen() {
     );
   }
 
+  // Endereços não chegaram (servidor demorou): mostra o motivo e o caminho, não uma tela vazia.
+  if (addressStatus === 'error' && !address) {
+    return (
+      <Screen>
+        <EmptyState title="Não deu para carregar" text="O servidor demorou para responder.">
+          <Button
+            title="Tentar de novo"
+            variant="ghost"
+            onPress={() => dispatch(loadStores({ feed: 'home', filter: { category } }))}
+          />
+        </EmptyState>
+      </Screen>
+    );
+  }
+
   const header = (
     <View style={styles.header}>
-      <Link href="/enderecos" asChild>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint="Trocar o endereço de entrega"
-          style={styles.addressButton}
-        >
-          <AppText variant="labelMd" color="onSurfaceVariant">
-            ENTREGAR EM
-          </AppText>
-          <View style={styles.addressRow}>
-            <AppText variant="titleMd" numberOfLines={1}>
-              {address
-                ? `${address.label ?? 'Endereço'} · ${address.street}, ${address.number}`
-                : '…'}
+      <View style={styles.topRow}>
+        <Link href="/enderecos" asChild>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Trocar o endereço de entrega"
+            style={styles.addressButton}
+          >
+            <AppText variant="labelMd" color="onSurfaceVariant">
+              ENTREGAR EM
             </AppText>
-            <Ionicons name="chevron-down" size={18} color={theme.colors.onSurface} />
-          </View>
-        </Pressable>
-      </Link>
-      <Link href="/cliente/busca" asChild>
+            <View style={styles.addressRow}>
+              <AppText variant="titleMd" numberOfLines={1} style={styles.grow}>
+                {address
+                  ? `${address.label ?? 'Endereço'} · ${address.street}, ${address.number}`
+                  : '…'}
+              </AppText>
+              <Ionicons name="chevron-down" size={18} color={theme.colors.onSurface} />
+            </View>
+          </Pressable>
+        </Link>
+        {uf ? (
+          <Link href="/cidades" asChild>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Estado: ${uf}`}
+              accessibilityHint="Ver as cidades atendidas por estado"
+              style={styles.ufPill}
+            >
+              <Ionicons name="location-outline" size={16} color={theme.colors.onTangerineTint} />
+              <AppText variant="labelLg" color="onTangerineTint">
+                {uf}
+              </AppText>
+              <Ionicons name="chevron-down" size={14} color={theme.colors.onTangerineTint} />
+            </Pressable>
+          </Link>
+        ) : null}
+      </View>
+      <Link href="/cliente/(pesquisa)/busca" asChild>
         <Pressable
           accessibilityRole="search"
           accessibilityLabel="Buscar lojas"

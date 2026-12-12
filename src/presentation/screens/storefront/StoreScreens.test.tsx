@@ -41,6 +41,37 @@ describe('início do cliente', () => {
     expect(deps.storefront.list).toHaveBeenLastCalledWith('a-casa', { category: 'SNACK_BAR' }, 0);
   });
 
+  it('mostra o estado da sessão ao lado do endereço', async () => {
+    await renderWithProviders(<StoreHomeScreen />, withAddress());
+    expect(await screen.findByRole('link', { name: 'Estado: MG' })).toBeOnTheScreen();
+  });
+
+  it('puxar para atualizar: o indicador some quando a resposta chega', async () => {
+    const deps = withAddress();
+    await renderWithProviders(<StoreHomeScreen />, deps);
+    await screen.findByLabelText(/^Pizzaria da Praça,/);
+    let answer: (value: unknown) => void = () => undefined;
+    deps.storefront.list.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)) as never,
+    );
+    // O controle nativo é simulado sem props; a lista recebe o elemento em `refreshControl`.
+    const control = () => screen.getByTestId('lista-home').props.refreshControl.props;
+    await act(async () => {
+      void control().onRefresh();
+    });
+    expect(control().refreshing).toBe(true);
+    await act(async () => answer({ items: stores, page: 0, total: stores.length }));
+    await waitFor(() => expect(control().refreshing).toBe(false));
+  });
+
+  it('endereços que não chegaram (servidor acordando) mostram o motivo e tentam de novo', async () => {
+    const deps = withAddress();
+    deps.addresses.list.mockRejectedValueOnce(new DomainError('NETWORK', 'Demorou.'));
+    await renderWithProviders(<StoreHomeScreen />, deps);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByLabelText(/^Pizzaria da Praça,/)).toBeOnTheScreen();
+  });
+
   it('sem endereço convida a adicionar um', async () => {
     await renderWithProviders(<StoreHomeScreen />, fakeDependencies());
     expect(await screen.findByRole('header', { name: 'Onde vamos entregar?' })).toBeOnTheScreen();

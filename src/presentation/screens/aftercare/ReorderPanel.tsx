@@ -6,6 +6,7 @@ import { reorder } from '@/application/cart/cartSlice';
 import { selectAddresses, useAppDispatch, useAppSelector } from '@/application/store';
 import type { OrderDetail } from '@/domain/entities/Tracking';
 import { AppText, Button } from '@/presentation/components';
+import { cartSheetHref } from '@/presentation/navigation/routes';
 import { useThemedStyles } from '@/presentation/theme';
 
 import { makeStyles } from './AftercareScreens.styles';
@@ -41,10 +42,7 @@ export function useReorder() {
     } else if (outcome.status === 'nothing') {
       setMessage(outcome.notice ?? 'Nenhum item deste pedido está disponível agora.');
     } else {
-      router.push({
-        pathname: '/sacola',
-        params: outcome.notice ? { notice: outcome.notice } : {},
-      });
+      router.push(cartSheetHref(outcome.notice));
     }
   };
 

@@ -51,7 +51,10 @@ export const loadStores = createAsyncThunk<
   { feed: FeedKey; filter: StoreFilter; refresh?: boolean },
   ThunkConfig
 >('storefront/load', async ({ filter }, { extra, dispatch, getState, rejectWithValue }) => {
-  if (getState().addresses.status === 'idle') await dispatch(loadAddresses());
+  // Endereços que ainda não chegaram ou falharam (servidor acordando) são pedidos de novo: sem
+  // isso a vitrine ficava vazia até a pessoa puxar a tela.
+  const { status } = getState().addresses;
+  if (status === 'idle' || status === 'error') await dispatch(loadAddresses());
   const addressId = defaultAddressId(getState());
   if (!addressId)
     return rejectWithValue({ code: 'NO_ADDRESS', message: 'Escolha um endereço de entrega.' });
