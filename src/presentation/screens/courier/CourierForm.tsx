@@ -92,7 +92,11 @@ export function CourierForm({
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.section}>
         <AppText accessibilityRole="header" variant="headlineMd">
           {editing ? 'Corrigir dados' : 'Quero entregar com a AVIA'}

@@ -120,7 +120,7 @@ export function StoreQueueScreen() {
   if (!storeId) {
     return (
       <Screen>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           <AppText accessibilityRole="header" variant="headlineLg">
             {queue.memberships.length ? 'Qual loja?' : 'Nenhuma loja'}
           </AppText>
@@ -150,7 +150,7 @@ export function StoreQueueScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.section}>
           <AppText accessibilityRole="header" variant="headlineLg">
             {store?.tradeName ?? 'Pedidos'}
@@ -283,7 +283,11 @@ function OperationCard({ now }: { now: number }) {
 
       {choosing ? (
         <Modal visible animationType="slide" onRequestClose={() => setChoosing(false)}>
-          <ScrollView style={styles.sheet} contentContainerStyle={styles.content}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            style={styles.sheet}
+            contentContainerStyle={styles.content}
+          >
             <AppText accessibilityRole="header" variant="headlineMd">
               Pausar pedidos
             </AppText>
@@ -403,7 +407,11 @@ function OrderDetail({ order, onClose }: { order: StaffOrder; onClose: () => voi
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
-      <ScrollView style={styles.sheet} contentContainerStyle={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        style={styles.sheet}
+        contentContainerStyle={styles.content}
+      >
         <View style={styles.row}>
           <AppText accessibilityRole="header" variant="headlineMd">
             Pedido {order.code}

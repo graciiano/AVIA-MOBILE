@@ -61,7 +61,12 @@ function ProductForm({ store, product }: { store: StoreDetail; product: MenuProd
     const result = await dispatch(
       addToCart({
         replace,
-        store: { storeId: store.id, storeName: store.name, halfPizzaRule: store.halfPizzaRule },
+        store: {
+          storeId: store.id,
+          storeName: store.name,
+          halfPizzaRule: store.halfPizzaRule,
+          minOrderValue: store.minOrderValue,
+        },
         item: {
           productId: product.id,
           name: product.name,
@@ -95,7 +100,11 @@ function ProductForm({ store, product }: { store: StoreDetail; product: MenuProd
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.cover}>
             <Ionicons name="bag-handle-outline" size={40} color={theme.colors.onSurfaceVariant} />
             <View style={styles.coverActions}>

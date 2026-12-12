@@ -52,6 +52,7 @@ export function StoreList({
   );
   return (
     <FlatList
+      showsVerticalScrollIndicator={false}
       data={feed.items}
       keyExtractor={(item) => item.id}
       renderItem={renderItem}

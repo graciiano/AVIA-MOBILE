@@ -5,7 +5,7 @@ import { FlatList, View } from 'react-native';
 
 import { changeQuantity, refreshCart } from '@/application/cart/cartSlice';
 import { selectCart, useAppDispatch, useAppSelector } from '@/application/store';
-import { subtotal } from '@/domain/entities/Cart';
+import { missingForMinimum, subtotal } from '@/domain/entities/Cart';
 import { formatMoney } from '@/domain/entities/Store';
 import { AppText, Button, Screen, Stepper } from '@/presentation/components';
 import { useTheme, useThemedStyles } from '@/presentation/theme';
@@ -41,9 +41,11 @@ export function CartScreen() {
   }
 
   const hasUnavailable = cart.items.some((item) => item.unavailable);
+  const missing = missingForMinimum(cart);
   return (
     <Screen style={styles.flex}>
       <FlatList
+        showsVerticalScrollIndicator={false}
         data={cart.items}
         keyExtractor={(item) => item.key}
         ListHeaderComponent={
@@ -102,9 +104,16 @@ export function CartScreen() {
               <AppText variant="bodyLg">Subtotal</AppText>
               <AppText variant="labelLg">{formatMoney(subtotal(cart))}</AppText>
             </View>
-            <AppText variant="bodyMd" color="onSurfaceVariant">
-              Entrega, cupom e gorjeta entram no próximo passo.
-            </AppText>
+            {missing > 0 ? (
+              <AppText variant="bodyMd" color="error" accessibilityLiveRegion="polite">
+                Pedido mínimo de {formatMoney(cart.minOrderValue ?? 0)}: faltam{' '}
+                {formatMoney(missing)}.
+              </AppText>
+            ) : (
+              <AppText variant="bodyMd" color="onSurfaceVariant">
+                Entrega, cupom e gorjeta entram no próximo passo.
+              </AppText>
+            )}
           </View>
         }
       />
@@ -112,7 +121,7 @@ export function CartScreen() {
         <Button
           style={styles.grow}
           title={`Continuar · ${formatMoney(subtotal(cart))}`}
-          disabled={hasUnavailable}
+          disabled={hasUnavailable || missing > 0}
           onPress={() => router.push('/checkout')}
         />
       </View>

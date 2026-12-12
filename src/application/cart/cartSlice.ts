@@ -135,6 +135,7 @@ export const reorder = createAsyncThunk<
         storeId: order.storeId,
         storeName: store?.name ?? order.storeName ?? 'Loja',
         halfPizzaRule: store?.halfPizzaRule ?? null,
+        minOrderValue: store?.minOrderValue,
       });
       const notice = reorderNotice(outcome);
       if (!outcome.cart) return { status: 'nothing', notice };

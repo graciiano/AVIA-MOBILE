@@ -50,6 +50,7 @@ export function StoreStockScreen() {
   return (
     <Screen>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         refreshControl={

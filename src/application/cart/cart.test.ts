@@ -1,5 +1,7 @@
 import { makeStore } from '../store';
 import { aMenu, aProduct, fakeDependencies } from '../testing/fakes';
+import { missingForMinimum } from '@/domain/entities/Cart';
+
 import { addToCart, changeQuantity, hydrateCart, refreshCart } from './cartSlice';
 
 const store = { storeId: 's-praca', storeName: 'Pizzaria da Praça', halfPizzaRule: 'MAX' as const };
@@ -63,5 +65,16 @@ describe('sacola', () => {
     await app.dispatch(addToCart({ store, item }));
     await app.dispatch(refreshCart());
     expect(app.getState().cart.cart!.items[0]!.unitPrice).toBe(59.9);
+  });
+
+  it('mostra quanto falta para o pedido mínimo, com o mínimo atualizado a cada item', async () => {
+    const app = makeStore(fakeDependencies());
+    await app.dispatch(addToCart({ store, item: { ...item, unitPrice: 9.9 } }));
+    expect(missingForMinimum(app.getState().cart.cart)).toBe(0);
+    // Sacola salva antes do campo ganha o mínimo no próximo item.
+    await app.dispatch(
+      addToCart({ store: { ...store, minOrderValue: 20 }, item: { ...item, unitPrice: 9.9 } }),
+    );
+    expect(missingForMinimum(app.getState().cart.cart)).toBe(0.2);
   });
 });

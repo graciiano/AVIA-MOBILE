@@ -187,7 +187,10 @@ export function CheckoutScreen() {
       return;
     }
     const order = result.payload;
-    router.replace(
+    // Pedido feito: a loja, a sacola (já vazia) e o pagamento saem da pilha; voltar do pedido
+    // leva ao Início, e não a telas que não fazem mais sentido.
+    router.dismissAll();
+    router.push(
       awaitsPix(order)
         ? { pathname: '/pix/[id]', params: { id: order.id } }
         : { pathname: '/pedido/[id]', params: { id: order.id } },
@@ -200,7 +203,11 @@ export function CheckoutScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           {!canPlaceOrders && (
             <View style={styles.warning}>
               <AppText variant="titleMd">Telefone de contato</AppText>

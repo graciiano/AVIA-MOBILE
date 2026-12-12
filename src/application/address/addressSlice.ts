@@ -20,9 +20,17 @@ export type AddressState = {
   status: 'idle' | 'loading' | 'ready' | 'error';
   error: ErrorState | null;
   cities: City[] | null;
+  /** Último endereço criado: a lista de escolha já vem com ele marcado. */
+  lastCreatedId: string | null;
 };
 
-const initialState: AddressState = { items: [], status: 'idle', error: null, cities: null };
+const initialState: AddressState = {
+  items: [],
+  status: 'idle',
+  error: null,
+  cities: null,
+  lastCreatedId: null,
+};
 
 const sortDefaultFirst = (items: Address[]) =>
   [...items].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
@@ -54,7 +62,7 @@ export const loadCities = createAsyncThunk<
 });
 
 export type SaveResult =
-  | { status: 'saved'; address: Address }
+  | { status: 'saved'; address: Address; updated: boolean }
   /** RN 3: cidade fora da lista de ativas; a tela mostra o pedido de cidade nova. */
   | { status: 'notServed'; city: string; state: string };
 
@@ -90,7 +98,7 @@ export const saveAddress = createAsyncThunk<
       const address = id
         ? await extra.addresses.update(id, full)
         : await extra.addresses.create(full, getState().addresses.items.length === 0);
-      return { status: 'saved', address };
+      return { status: 'saved', address, updated: Boolean(id) };
     } catch (error) {
       if (isDomainError(error) && NOT_SERVED.includes(error.code)) {
         return { status: 'notServed', city, state };
@@ -151,17 +159,26 @@ export const placeAt = createAsyncThunk<GeocodedPlace | null, GeoPosition, Thunk
 );
 
 /**
- * Endereço digitado à mão: acha o ponto no mapa (a API exige latitude e longitude). Devolve
- * `null` se o geocodificador não reconhecer a rua.
+ * Endereço digitado à mão: acha o ponto no mapa (a API exige latitude e longitude). Só vale
+ * resultado na cidade escolhida: o primeiro resultado da busca podia ser uma rua de mesmo nome
+ * em outra cidade (perto de onde a pessoa está), e o endereço era gravado no lugar errado.
+ * Tenta com número e bairro e depois só com a rua. Devolve `null` se não achar na cidade.
  */
 export const locateTyped = createAsyncThunk<
   GeoPosition | null,
   { street: string; number: string; district: string; city: City },
   ThunkConfig
 >('addresses/locateTyped', async ({ street, number, district, city }, { extra }) => {
-  const query = `${street}, ${number} - ${district}, ${city.name} - ${city.state}`;
-  const [first] = await extra.geocoder.search(query).catch(() => []);
-  return first ? { latitude: first.latitude, longitude: first.longitude } : null;
+  const queries = [
+    `${street}, ${number} - ${district}, ${city.name} - ${city.state}`,
+    `${street}, ${city.name} - ${city.state}`,
+  ];
+  for (const query of queries) {
+    const places = await extra.geocoder.search(query).catch(() => []);
+    const inCity = places.find((place) => matchCity([city], place));
+    if (inCity) return { latitude: inCity.latitude, longitude: inCity.longitude };
+  }
+  return null;
 });
 
 export type LocateResult =
@@ -206,6 +223,7 @@ const addressSlice = createSlice({
           .filter((item) => item.id !== saved.id)
           .map((item) => (saved.isDefault ? { ...item, isDefault: false } : item));
         state.items = sortDefaultFirst([...others, saved]);
+        if (!payload.updated) state.lastCreatedId = saved.id;
       })
       .addCase(makeDefaultAddress.fulfilled, (state, { payload }) => {
         state.items = sortDefaultFirst(

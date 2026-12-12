@@ -22,10 +22,13 @@ export function AddressListScreen() {
   const router = useRouter();
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
-  const { items, status, error } = useAppSelector(selectAddresses);
+  const { items, status, error, lastCreatedId } = useAppSelector(selectAddresses);
   const [chosen, setChosen] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const selected = chosen ?? items.find((item) => item.isDefault)?.id ?? null;
+  // Endereço recém-criado vem marcado: antes ficava o padrão antigo e parecia que o novo
+  // tinha virado outro endereço.
+  const created = items.some((item) => item.id === lastCreatedId) ? lastCreatedId : null;
+  const selected = chosen ?? created ?? items.find((item) => item.isDefault)?.id ?? null;
 
   useEffect(() => {
     dispatch(loadAddresses());
@@ -49,6 +52,7 @@ export function AddressListScreen() {
   return (
     <Screen>
       <FlatList
+        showsVerticalScrollIndicator={false}
         data={items}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}

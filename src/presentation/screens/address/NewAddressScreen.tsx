@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import {
@@ -78,6 +78,9 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
     existing && !isPreset(existing.label) ? (existing.label ?? '') : '',
   );
   const [busy, setBusy] = useState(false);
+  const [locating, setLocating] = useState(false);
+  /** Muda a cada pedido de localização; resposta de um pedido abandonado é descartada. */
+  const locateRun = useRef(0);
   const [error, setError] = useState<ErrorState | null>(null);
   const [notServed, setNotServed] = useState<NotServed | null>(null);
 
@@ -108,7 +111,12 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
 
   async function useMyLocation() {
     setError(null);
+    const run = ++locateRun.current;
+    setLocating(true);
     const result = await dispatch(locateMe()).unwrap();
+    // A pessoa pode ter ido digitar o endereço enquanto o GPS respondia: aí a resposta não vale.
+    if (run !== locateRun.current) return;
+    setLocating(false);
     if (result.status === 'found') choose(result.place);
     else if (result.status === 'denied')
       setError({
@@ -131,7 +139,10 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
   }
 
   function typeManually() {
+    locateRun.current++;
+    setLocating(false);
     setError(null);
+    setPlace(null);
     setManual(true);
     setStreet('');
     setNumber('');
@@ -232,7 +243,11 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
           {!place && !manual ? (
             <>
               <Input
@@ -242,7 +257,13 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
                 onChangeText={setQuery}
                 autoFocus
               />
-              <Button title="Usar minha localização" variant="secondary" onPress={useMyLocation} />
+              <Button
+                title={locating ? 'Buscando sua localização…' : 'Usar minha localização'}
+                variant="secondary"
+                loading={locating}
+                disabled={locating}
+                onPress={useMyLocation}
+              />
               <Button title="Digitar o endereço" variant="ghost" onPress={typeManually} />
               <Button
                 title="Ver cidades atendidas"
@@ -388,6 +409,7 @@ export function NewAddressScreen({ addressId }: { addressId?: string } = {}) {
                 title={place ? 'Trocar endereço' : 'Buscar no mapa'}
                 variant="ghost"
                 onPress={() => {
+                  locateRun.current++;
                   setPlace(null);
                   setManual(false);
                 }}

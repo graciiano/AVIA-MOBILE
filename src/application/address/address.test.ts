@@ -1,10 +1,11 @@
 import { DomainError } from '@/domain/errors/DomainError';
 
 import { makeStore } from '../store';
-import { anAddress, fakeDependencies } from '../testing/fakes';
+import { aPlace, anAddress, fakeDependencies } from '../testing/fakes';
 import {
   deleteAddress,
   loadAddresses,
+  locateTyped,
   makeDefaultAddress,
   requestCity,
   saveAddress,
@@ -82,5 +83,33 @@ describe('endereços', () => {
       city: 'Itaúna',
       state: 'MG',
     });
+  });
+
+  it('endereço digitado só usa ponto da cidade escolhida, não a rua de mesmo nome em outra', async () => {
+    const deps = fakeDependencies();
+    deps.geocoder.search
+      .mockResolvedValueOnce([aPlace({ city: 'Campina Grande', state: 'PB', latitude: -7.2 })])
+      .mockResolvedValueOnce([
+        aPlace({ city: 'Campina Grande', state: 'PB', latitude: -7.2 }),
+        aPlace({ latitude: -20.15, longitude: -44.89 }),
+      ]);
+    const city = { id: 'c1', name: 'Divinópolis', state: 'MG' };
+    const position = await makeStore(deps)
+      .dispatch(locateTyped({ street: 'Rua das Flores', number: '120', district: 'Centro', city }))
+      .unwrap();
+    expect(position).toEqual({ latitude: -20.15, longitude: -44.89 });
+    expect(deps.geocoder.search).toHaveBeenLastCalledWith('Rua das Flores, Divinópolis - MG');
+  });
+
+  it('o endereço recém-criado fica marcado na lista; editar não muda a marca', async () => {
+    const deps = fakeDependencies();
+    const store = makeStore(deps);
+    await store.dispatch(loadAddresses());
+    const created = await store
+      .dispatch(saveAddress({ draft, city: 'Divinopolis', state: 'MG' }))
+      .unwrap();
+    const id = created.status === 'saved' ? created.address.id : '';
+    expect(store.getState().addresses.lastCreatedId).toBe(id);
+    expect(created).toMatchObject({ updated: false });
   });
 });
